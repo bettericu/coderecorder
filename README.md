@@ -1,6 +1,8 @@
 # Code Recorder
 
-A phone-sized recorder for the events of an adult cardiac arrest code. Large keys time-stamp rhythm checks, shocks, epinephrine and other steps. Timers track the 2 minute CPR cycle and the time since the last dose and shock. The code ends with a plain-text timeline to copy.
+A phone-sized recorder for the events of an adult cardiac arrest code. Color-coded keys time-stamp rhythm checks, shocks, epinephrine and other steps. A monitor-style panel shows the code clock, three timers and a live strip of the last minutes, with the next rhythm check and the epinephrine window drawn ahead. The code ends with a plain-text timeline to copy.
+
+Optional cues suggest the next step from what has been logged, following the 2025 AHA adult cardiac arrest sequence. They are a reminder for the recorder, not orders, and this is not an AHA product.
 
 A personal aid, not the legal code record. Leave out patient identifiers.
 

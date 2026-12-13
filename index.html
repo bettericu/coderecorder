@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Code Recorder</title>
-<meta name="description" content="A phone-sized recorder for the events of an adult cardiac arrest code. Large buttons time-stamp rhythm checks, shocks, epinephrine and other steps while timers show the 2 minute CPR cycle and the time since the last dose and shock. It ends with a plain-text timeline to copy. Also called a code log, code blue timer or resuscitation recorder.">
+<meta name="description" content="A phone-sized recorder for the events of an adult cardiac arrest code. Color-coded keys time-stamp rhythm checks, shocks, epinephrine and other steps. A dark monitor-style panel shows the code clock and a live strip of the last minutes, with the next rhythm check and the epinephrine window drawn ahead. Optional cues suggest the next step. It ends with a plain-text timeline to copy. Also called a code log, code blue timer or resuscitation recorder.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -16,17 +16,23 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <style>html{overscroll-behavior-y:contain}</style>
 <style>
-:root{ /* layout: unboxed clock and readouts on a plain screen, filled keys sized by how often they are used, hairline lists below */
-  color-scheme:light;--bg:#FFFFFF;--grouped:#F2F2F7;--cell:#FFFFFF;--sheet:#F2F2F7;--sheetcell:#FFFFFF;--label:#000000;--label2:rgba(60,60,67,.75);--sep:rgba(60,60,67,.24);--fill:rgba(120,120,128,.16);--press:rgba(120,120,128,.24);--tint:#007AFF;--red:#D70015;--orange:#B25000;--green:#1F7A35;
-  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--body:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#000000;--grouped:#000000;--cell:#1C1C1E;--sheet:#1C1C1E;--sheetcell:#2C2C2E;--label:#FFFFFF;--label2:rgba(235,235,245,.62);--sep:rgba(84,84,88,.65);--fill:rgba(120,120,128,.32);--press:rgba(120,120,128,.44);--tint:#0A84FF;--red:#FF453A;--orange:#FF9F0A;--green:#30D158}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#000000;--grouped:#000000;--cell:#1C1C1E;--sheet:#1C1C1E;--sheetcell:#2C2C2E;--label:#FFFFFF;--label2:rgba(235,235,245,.62);--sep:rgba(84,84,88,.65);--fill:rgba(120,120,128,.32);--press:rgba(120,120,128,.44);--tint:#0A84FF;--red:#FF453A;--orange:#FF9F0A;--green:#30D158}
+:root{ /* layout: one dark monitor panel for status with a live strip of the code, a cue card under it, three tiers of color-coded keys, then the timeline. Blue is rhythm, violet is shock, teal is drugs and access, green is ROSC, orange and red mean time is up. Everything else stays black and white. */
+  color-scheme:light;--canvas:#F2F2F7;--surface:#FFFFFF;--sheet:#F2F2F7;--sheetcell:#FFFFFF;--ink:#000000;--ink2:rgba(60,60,67,.75);--sep:rgba(60,60,67,.16);--fill:rgba(120,120,128,.14);--press:rgba(120,120,128,.24);--rail:rgba(60,60,67,.26);--tint:.12;
+  --panel-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.16);
+  --card-shadow:0 1px 2px rgba(0,0,0,.04),inset 0 0 0 1px rgba(0,0,0,.04);
+  --tile-shadow:0 1px 2px rgba(0,0,0,.05),inset 0 0 0 1px rgba(0,0,0,.045);
+  --edge:.18;--glow:.36;--segon:#FFFFFF;
+  --blue:#0B63DE;--violet:#6A4DF4;--teal:#08798C;--green:#1F7A36;--red:#D70015;--blue-ink:#0055C0;--violet-ink:#4F38CC;--teal-ink:#086778;--green-ink:#1A6A2E;--red-ink:#C00012;--orange:#A84B00;--on:#34C759;
+  --m-dim:rgba(255,255,255,.64);--m-line:rgba(255,255,255,.22);--m-blue:#4DA3FF;--m-violet:#A99BFF;--m-teal:#5FD0E0;--m-orange:#FF9F0A;--m-red:#FF453A;--m-green:#30D158;
+  --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--body:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--canvas:#000000;--surface:#1C1C1E;--sheet:#1C1C1E;--sheetcell:#2C2C2E;--ink:#FFFFFF;--ink2:rgba(235,235,245,.64);--sep:rgba(84,84,88,.55);--fill:rgba(120,120,128,.3);--press:rgba(120,120,128,.44);--rail:rgba(235,235,245,.26);--tint:.24;--panel-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 28px rgba(0,0,0,.6);--card-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px rgba(255,255,255,.07);--tile-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px rgba(255,255,255,.06);--edge:.26;--glow:.24;--segon:#636366;--blue-ink:#6CB4FF;--violet-ink:#B5A9FF;--teal-ink:#63D2E2;--green-ink:#5BD97C;--red-ink:#FF6961;--orange:#FF9F0A;--on:#30D158}}
+:root[data-theme="dark"]{color-scheme:dark;--canvas:#000000;--surface:#1C1C1E;--sheet:#1C1C1E;--sheetcell:#2C2C2E;--ink:#FFFFFF;--ink2:rgba(235,235,245,.64);--sep:rgba(84,84,88,.55);--fill:rgba(120,120,128,.3);--press:rgba(120,120,128,.44);--rail:rgba(235,235,245,.26);--tint:.24;--panel-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 28px rgba(0,0,0,.6);--card-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px rgba(255,255,255,.07);--tile-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px rgba(255,255,255,.06);--edge:.26;--glow:.24;--segon:#636366;--blue-ink:#6CB4FF;--violet-ink:#B5A9FF;--teal-ink:#63D2E2;--green-ink:#5BD97C;--red-ink:#FF6961;--orange:#FF9F0A;--on:#30D158}
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--grouped);color:var(--label);font-family:var(--body);font-size:17px;line-height:1.3;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;touch-action:manipulation}
+body{background:var(--canvas);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.3;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;touch-action:manipulation}
 button,input,textarea{margin:0;font:inherit;color:inherit}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;cursor:pointer}
-:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 [hidden]:not(claude-share){display:none!important}
 .num{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -36,180 +42,340 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit
 <div class="app">
 
 <style>
-body[data-view="live"]{background:var(--bg)}
-.app{max-width:520px;margin:0 auto;padding:0 16px 40px}
-.nav{display:flex;align-items:center;gap:12px;min-height:44px}
-.clock{margin-left:auto;font-size:15px;color:var(--label2)}
-.plain{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;font-size:17px;color:var(--tint)}
+.app{max-width:520px;margin:0 auto;padding:8px 16px calc(44px + env(safe-area-inset-bottom))}
+/* color families: --c is the solid fill, --cr the same color as r,g,b for washes, --ci the hue as text or icon on a quiet surface */
+.f-blue{--c:var(--blue);--cr:11,99,222;--ci:var(--blue-ink)}
+.f-violet{--c:var(--violet);--cr:106,77,244;--ci:var(--violet-ink)}
+.f-teal{--c:var(--teal);--cr:8,121,140;--ci:var(--teal-ink)}
+.f-green{--c:var(--green);--cr:31,122,54;--ci:var(--green-ink)}
+.f-red{--c:var(--red);--cr:215,0,21;--ci:var(--red-ink)}
+.f-gray{--c:#8E8E93;--cr:142,142,147;--ci:var(--ink)}
+.f-mute{--c:#8E8E93;--cr:142,142,147;--ci:var(--ink2)}
+.panel{position:relative;overflow:hidden;padding:12px 16px;border-radius:28px;background:linear-gradient(180deg,#191B21 0%,#0E0F14 44%,#0B0C10 100%);box-shadow:var(--panel-shadow);color:#fff}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px}
+.wall{font-size:13px;color:var(--ink2)}
+.pnote{margin:0;font-size:13px;line-height:1.35}
+.panel .wall,.pnote{color:var(--m-dim)}
+.plain{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;font-size:17px;font-weight:600;color:var(--ink)}
 .plain:active{opacity:.4}
-.plain.strong{font-weight:600}
-.plain.red{color:var(--red)}
+.plain.red{color:var(--red-ink)}
 .plain.wide{display:flex;justify-content:center;width:100%;margin-top:8px}
-.plain[disabled]{opacity:.35}
-.foot{margin:10px 0 0;font-size:13px;line-height:1.38;color:var(--label2)}
+.capsule{position:relative;flex:none;min-height:32px;padding:0 13px;border:0;border-radius:16px;background:var(--fill);font-size:13px;font-weight:600;color:var(--ink)}
+.capsule:active{opacity:.5}
+.capsule.strong{min-height:34px;padding:0 16px;border-radius:17px;background:var(--ink);font-size:15px;color:var(--canvas)}
+.capsule[disabled]{opacity:.35}
+.capsule::after,.chip::after,.xbtn::after,.tundo::after{content:"";position:absolute;inset:-6px}
+.foot{margin:10px 2px 0;font-size:13px;line-height:1.38;color:var(--ink2)}
 .foot.warn{color:var(--orange)}
+.gap{margin-top:24px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.chev{display:flex;flex:none;color:var(--label2);opacity:.55}
+.chev{display:flex;flex:none;color:var(--ink2);opacity:.5}
+.title{margin:6px 2px 12px;font-family:var(--round);font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.025em}
+.h2{margin:0;font-family:var(--round);font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
+.group{overflow:hidden;border-radius:16px;background:var(--surface);box-shadow:var(--card-shadow)}
+.hdot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--rail)}
+.hdot.good{background:var(--green)}
+.row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:9px 16px;border:0;background:none;font-size:17px;line-height:1.3;text-align:left;color:var(--ink)}
+.row + .row::before{content:"";position:absolute;top:0;right:0;left:16px;height:1px;background:var(--sep)}
+button.row:active{background:var(--press)}
+.rdetail{flex:none;max-width:62%;text-align:right;color:var(--ink2)}
+.evmain{display:flex;flex:1;flex-direction:column;min-width:0}
+.evx{overflow-wrap:anywhere}
+.evsub{font-size:13px;color:var(--ink2)}
 </style>
-<header class="nav">
-  <button class="plain" id="btnBack" type="button" hidden><svg viewBox="0 0 8 14" width="9" height="16" aria-hidden="true"><path d="M6.5 1.5 1 7l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>
-  <button class="plain num" id="btnStarted" type="button" hidden></button>
-  <span class="num clock" id="clock"></span>
-</header>
 <p class="foot warn" id="storeWarn" hidden>This browser is not saving the log. Copy the record before you close the page.</p>
 
 <style>
-.title{margin:2px 0 16px;font-family:var(--display);font-size:34px;line-height:1.2;font-weight:700}
-.start{display:block;width:100%;min-height:64px;border:0;border-radius:16px;background:var(--tint);font-size:20px;font-weight:600;color:#fff}
-.start:active{opacity:.6}
-.h2{margin:32px 0 10px;font-family:var(--display);font-size:20px;line-height:1.25;font-weight:700}
-.group{overflow:hidden;border-radius:12px;background:var(--cell)}
-.row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:9px 16px;border:0;background:none;font-size:17px;line-height:1.3;text-align:left;color:var(--label)}
-.row + .row::before{content:"";position:absolute;top:0;right:0;left:16px;height:1px;background:var(--sep)}
-button.row:active{background:var(--press)}
-.rdetail{flex:none;max-width:62%;text-align:right;color:var(--label2)}
-.evmain{display:flex;flex:1;flex-direction:column;gap:1px;min-width:0}
-.evx{overflow-wrap:anywhere}
-.evsub{font-size:15px;color:var(--label2)}
+.idlepanel{display:flex;flex-direction:column;align-items:center;padding-bottom:18px}
+.idlepanel .prow{align-self:stretch}
+.startwrap{position:relative;display:grid;place-items:center;width:212px;height:204px}
+.startwrap::before,.startwrap::after{content:"";position:absolute;top:50%;left:50%;width:164px;height:164px;margin:-82px 0 0 -82px;border-radius:50%;border:1.5px solid rgba(255,255,255,.75);opacity:0;pointer-events:none;animation:ring 3.2s ease-out infinite}
+.startwrap::after{animation-delay:1.6s}
+@keyframes ring{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.3);opacity:0}}
+.startbtn{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:164px;height:164px;border:0;border-radius:50%;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.9);font-family:var(--round);font-size:27px;line-height:1.12;font-weight:700;letter-spacing:-.025em;color:#000;transition:transform .12s ease-out}
+.startbtn:active{transform:scale(.96)}
+.switch{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:51px;height:31px;border-radius:16px;background:var(--fill);transition:background .2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.switch:checked{background:var(--on)}
+.switch:checked::after{transform:translateX(20px)}
+.seg{display:inline-flex;padding:2px;border-radius:10px;background:var(--fill);gap:2px}
+.seg button{position:relative;min-height:30px;padding:0 11px;border:0;border-radius:8px;background:none;font-size:13px;font-weight:600;color:var(--ink2);transition:background-color .15s,color .15s}
+.seg button::after{content:"";position:absolute;inset:-9px 0}
+.seg button[aria-checked="true"]{background:var(--segon);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14),inset 0 0 0 .5px rgba(0,0,0,.04)}
 </style>
 <section id="idle">
   <h1 class="title">Code Recorder</h1>
-  <button class="start" id="btnStart" type="button">Start Code</button>
-  <p class="foot">A personal aid, not the legal code record. Leave out patient identifiers. Codes are saved on this phone only.</p>
-  <div id="past" hidden>
-    <h2 class="h2">Past Codes</h2>
-    <div class="group" id="histList"></div>
+  <div class="panel idlepanel">
+    <div class="prow"><span class="pnote">Phone clock</span><span class="num wall"></span></div>
+    <div class="startwrap"><button class="startbtn" id="btnStart" type="button"><span>Start </span><span>Code</span></button></div>
+    <p class="pnote">Starts the clock with CPR in progress</p>
   </div>
+  <div class="group gap">
+    <label class="row" for="cuesOn"><span class="rtitle">Algorithm Cues</span><input class="switch" type="checkbox" role="switch" id="cuesOn" checked></label>
+    <div class="row"><span class="rtitle">Appearance</span><div class="seg" id="themeSeg" role="radiogroup" aria-label="Appearance"><button type="button" role="radio" data-theme-opt="auto" aria-checked="true">Auto</button><button type="button" role="radio" data-theme-opt="light" aria-checked="false">Light</button><button type="button" role="radio" data-theme-opt="dark" aria-checked="false">Dark</button></div></div>
+  </div>
+  <p class="foot">Cues suggest the next step from what you log, following the 2025 AHA adult cardiac arrest sequence. They are a reminder for the recorder, not orders, and this is not an AHA product.</p>
+  <div class="gap" id="past" hidden>
+    <h2 class="h2">Past Codes</h2>
+    <div class="group" id="histList" style="margin-top:10px"></div>
+  </div>
+  <p class="foot gap">A personal aid, not the legal code record. Leave out patient identifiers. Codes are saved on this phone only.</p>
 </section>
 
 <style>
-.strip{position:sticky;top:0;z-index:5;margin:0 -16px;padding:0 16px 10px;background:var(--bg)}
-.big{display:block;font-family:var(--display);font-size:clamp(64px,20vw,84px);line-height:1.05;font-weight:300;text-align:center}
-.reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px}
-.read{display:flex;flex-direction:column;align-items:center;min-height:90px;padding:0 4px;text-align:center}
-.read + .read{border-left:1px solid var(--sep)}
-.read .cap{font-size:13px;line-height:1.3;color:var(--label2)}
-.read .val{font-family:var(--display);font-size:30px;line-height:1.2;font-weight:500}
-.read .sub{font-size:15px;line-height:1.25;color:var(--label2)}
-.read .flag{font-size:13px;line-height:1.3;font-weight:600}
-.read[data-tone="warn"] .val,.read[data-tone="warn"] .flag{color:var(--orange)}
-.read[data-tone="crit"] .val,.read[data-tone="crit"] .flag{color:var(--red)}
-.read[data-tone="ok"] .val,.read[data-tone="ok"] .flag{color:var(--green)}
-.last{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--sep);font-size:15px;line-height:1.3}
-.last .what{flex:1;min-width:0;overflow-wrap:anywhere}
-.last .when{color:var(--label2)}
-.last.flash .what{animation:note 1s ease-out}
-@keyframes note{from{color:var(--tint)}}
-.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:4px}
-.key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;grid-column:span 3;min-height:72px;padding:6px 8px;border:0;border-radius:14px;background:var(--fill);font-size:20px;line-height:1.2;font-weight:600;text-align:center;color:var(--label)}
-.key:active{opacity:.55}
-.key[disabled]{opacity:.35}
-.key.pri{background:var(--tint);color:#fff}
-.key small{font-size:13px;font-weight:400;opacity:.9}
-.key.sm{grid-column:span 2;min-height:52px;font-size:15px;font-weight:500}
-.key.end{min-height:52px;font-size:17px}
-.key.go{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
-.key.stop{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
-.listhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 2px}
-.listhead .h2{margin:0}
-.timeline{list-style:none;margin:0;padding:0}
-.evrow{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 0;border:0;background:none;font-size:17px;line-height:1.3;text-align:left;color:var(--label)}
-.ev + .ev .evrow{border-top:1px solid var(--sep)}
+.chip{position:relative;min-height:32px;padding:0 12px;border:0;border-radius:16px;background:rgba(255,255,255,.16);font-size:13px;font-weight:600;color:#fff}
+.chip:active{opacity:.6}
+.pmain{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.bigtime{font-family:var(--round);font-size:clamp(46px,14.6vw,58px);line-height:1.05;font-weight:600;letter-spacing:-.025em}
+.bigtime.long{font-size:40px}
+.reads{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:12px;row-gap:1px}
+.read{display:contents}
+.rl{display:flex;align-items:center;gap:7px;font-size:15px;color:var(--m-dim)}
+.rl svg{flex:none}
+.rv{font-family:var(--round);font-size:22px;line-height:26px;font-weight:600;text-align:right}
+.read[data-tone="warn"] .rv{color:var(--m-orange)}
+.read[data-tone="crit"] .rv{color:var(--m-red)}
+.read[data-tone="ok"] .rv{color:var(--m-green)}
+.g-cpr{fill:rgba(255,255,255,.9)}
+.g-epi{fill:var(--m-teal)}
+.g-shock{fill:var(--m-violet)}
+@media (max-width:374px){.bigtime{font-size:46px}.rl{font-size:13px}.rv{font-size:19px;line-height:23px}}
+@media (max-width:339px){.bigtime{font-size:42px}}
+/* the strip: every class starts with s- so nothing else on the page reaches into the drawing */
+.strip{display:block;width:100%;height:100px;margin-top:8px;font-family:var(--body);-webkit-user-select:none;user-select:none}
+.s-future{fill:rgba(255,255,255,.038)}
+.s-grid{stroke:rgba(255,255,255,.065);stroke-width:1}
+.s-ax{stroke:var(--m-line);stroke-width:1}
+.s-axl{fill:var(--m-dim);font-size:11px}
+.s-cpr{fill:rgba(255,255,255,.9)}
+.s-over{fill:var(--m-orange)}
+.s-ghost{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.5;stroke-dasharray:3 3}
+.s-off{stroke:var(--m-red);stroke-width:3;stroke-dasharray:.01 6;stroke-linecap:round}
+.s-tick{stroke:var(--m-blue);stroke-width:1.5}
+.s-tick.soon{stroke-dasharray:2 3}
+.s-lbl{fill:var(--m-blue);font-size:11.5px;font-weight:600}
+.s-lbl.soon{font-weight:400}
+.s-lbl.rosc{fill:var(--m-green)}
+.s-bolt{fill:var(--m-violet)}
+.s-epi{fill:var(--m-teal)}
+.s-epin{fill:#000;font-size:10px;font-weight:700}
+.s-win{fill:none;stroke:var(--m-teal);stroke-width:1.5;stroke-dasharray:3 3}
+.s-win.open{fill:rgba(255,159,10,.26);stroke:var(--m-orange);stroke-dasharray:none}
+.s-win.over{fill:rgba(255,69,58,.22);stroke:var(--m-red);stroke-dasharray:none}
+.s-wl{fill:var(--m-teal);font-size:11px}
+.s-wl.open{fill:var(--m-orange)}
+.s-wl.over{fill:var(--m-red)}
+.s-tail{stroke:var(--m-red);stroke-width:2.5;stroke-linecap:round}
+.s-minor{fill:var(--m-dim)}
+.s-roscl{stroke:var(--m-green);stroke-width:1.5}
+.s-now{stroke:#fff;stroke-width:1.5}
+.s-cap{fill:#fff}
+.toast{position:absolute;top:10px;right:10px;left:10px;display:flex;align-items:center;gap:8px;min-height:42px;padding:4px 5px 4px 12px;border-radius:21px;background:rgba(44,44,46,.88);-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 8px 24px rgba(0,0,0,.55);font-size:15px;line-height:1.25;animation:drop .3s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes drop{from{transform:translateY(-130%)}}
+.tcheck{display:flex;flex:none;color:var(--m-green)}
+.tcheck svg{width:20px;height:20px;stroke-width:2.6}
+#loggedText{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tundo{position:relative;flex:none;min-height:34px;padding:0 13px;border:0;border-radius:17px;background:rgba(255,255,255,.18);font-size:15px;font-weight:600;color:#fff}
+.tundo:active{opacity:.6}
+.cue{margin-top:10px;padding:11px 14px;border-radius:20px;background:var(--surface);box-shadow:var(--card-shadow)}
+.cuehead{display:flex;align-items:center;gap:12px}
+.cueicon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:var(--c);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22);transition:background-color .2s}
+.cuetext{display:flex;flex:1;flex-direction:column;justify-content:center;min-width:0;height:63px}
+.cuelbl,.cuemain,.cuealso,.nx dd{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cuelbl{height:17px;font-size:13px;line-height:17px;color:var(--ink2)}
+.cuelbl b{margin-right:6px;font-weight:600;color:var(--ink)}
+.cuemain{height:26px;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.015em}
+.cuealso{height:20px;font-size:15px;line-height:20px;color:var(--ink2)}
+.cuealso:empty{display:none}
+.nx{display:grid;grid-template-columns:44px minmax(0,1fr);align-content:center;column-gap:12px;height:52px;margin:8px 0 0;padding-top:7px;border-top:1px solid var(--sep)}
+.nx dt{height:22px;font-size:13px;line-height:22px;font-weight:600;text-align:right;color:var(--ink2)}
+.nx dd{height:22px;margin:0;font-size:15px;line-height:22px}
+.nx dt:empty,.nx dd:empty{display:none}
+.nx .later{color:var(--ink2)}
+.keys{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.keytier{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{position:relative;display:flex;border:0;background-color:var(--surface);box-shadow:var(--tile-shadow);text-align:left;color:var(--ink);transition:transform .12s ease-out,background-color .2s,box-shadow .2s}
+.tile:active{transform:scale(.97)}
+.tile[disabled]{opacity:.4}
+.ti{display:flex;color:var(--ci)}
+.tile.big{grid-column:span 2;flex-direction:column;justify-content:flex-end;min-height:80px;padding:10px 14px;border-radius:20px}
+/* a tinted key is the plain surface with a thin wash of its family color over it */
+.tile.big:not(.f-gray),.tile.wide:not(.f-gray){background-image:linear-gradient(rgba(var(--cr),var(--tint)),rgba(var(--cr),var(--tint)));box-shadow:inset 0 0 0 1px rgba(var(--cr),var(--edge)),0 1px 2px rgba(0,0,0,.04)}
+.tile.big .ti{position:absolute;top:10px;left:14px}
+.tl{font-size:17px;line-height:1.2;font-weight:600;color:var(--ci)}
+.ts{height:17px;overflow:hidden;font-size:13px;line-height:17px;white-space:nowrap;text-overflow:ellipsis;color:var(--ink2)}
+.badge{position:absolute;top:10px;right:12px;padding:2px 8px;border-radius:10px;background:rgba(var(--cr),.18);font-size:12px;line-height:16px;font-weight:600;color:var(--ci)}
+.tile.sm{overflow:hidden;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:8px 2px;border-radius:16px;font-size:12px;line-height:1.25;font-weight:600;text-align:center}
+.tile.sm:not(.f-mute){box-shadow:inset 0 0 0 1px rgba(var(--cr),.14),0 1px 2px rgba(0,0,0,.04)}
+.tile.sm svg{width:22px;height:22px}
+.tile.wide{grid-column:span 2;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:16px;font-size:17px;font-weight:600;color:var(--ci)}
+.tile.wide svg{width:20px;height:20px}
+/* the key the cue points at is the one solid key on the screen */
+.keys .tile.next{background-color:var(--c);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 18px rgba(var(--cr),var(--glow));color:#fff}
+.tile.next .ti,.tile.next .tl{color:#fff}
+.tile.next .ts{color:rgba(255,255,255,.92)}
+.tile.next .badge{background:rgba(255,255,255,.24);color:#fff}
+@media (max-width:389px){.cuemain{font-size:18px}.nx dd{font-size:14px}}
+@media (max-width:374px){.cuemain{font-size:17px}.nx{grid-template-columns:36px minmax(0,1fr);column-gap:8px}.tile.sm{font-size:11px}}
+@media (max-width:339px){.cue{padding-right:10px;padding-left:10px}.cuemain{font-size:15px}.nx dd{font-size:13px}.tile.sm{font-size:10.5px;letter-spacing:-.2px}}
+.listhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 2px 10px}
+.timeline{position:relative;list-style:none;margin:0;padding:4px 14px;border-radius:16px;background:var(--surface);box-shadow:var(--card-shadow)}
+.timeline:empty{display:none}
+.timeline::before{content:"";position:absolute;top:30px;bottom:30px;left:29.25px;width:1.5px;background:var(--rail)}
+.timeline li{position:relative}
+.timeline li + li::before{content:"";position:absolute;top:0;right:0;left:44px;height:1px;background:var(--sep)}
+.evrow{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;border:0;background:none;font-size:17px;line-height:1.25;text-align:left;color:var(--ink)}
 button.evrow:active{opacity:.5}
-.evt{flex:none;font-size:15px;color:var(--label2)}
+.dot{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:linear-gradient(rgba(var(--cr),.16),rgba(var(--cr),.16)) var(--surface);color:var(--ci)}
+.dot.f-mute{background:linear-gradient(var(--fill),var(--fill)) var(--surface)}
+.dot svg{width:17px;height:17px}
+.evt{flex:none;font-size:15px;color:var(--ink2)}
 </style>
 <section id="live" aria-label="Code in progress" hidden>
-  <div class="strip">
-    <span class="num big" id="tElapsed" role="timer" aria-label="Code time"></span>
-    <div class="reads">
-      <div class="read" id="readCpr" data-tone=""><span class="cap" id="cprLabel">CPR cycle</span><span class="num val" id="cprTime"></span><span class="sub" id="cprFoot"></span><span class="flag" id="cprFlag"></span></div>
-      <div class="read" id="readEpi" data-tone=""><span class="cap">Since epi</span><span class="num val" id="epiTime"></span><span class="sub" id="epiFoot"></span><span class="flag" id="epiFlag"></span></div>
-      <div class="read" id="readShock" data-tone=""><span class="cap">Since shock</span><span class="num val" id="shockTime"></span><span class="sub" id="shockFoot"></span></div>
+  <div class="panel" id="panel">
+    <div class="prow"><button class="chip num" id="btnStarted" type="button"></button><span class="num wall"></span></div>
+    <div class="pmain">
+      <span class="num bigtime" id="tElapsed" role="timer" aria-label="Code time"></span>
+      <div class="reads">
+        <div class="read" id="readCpr" data-tone=""><span class="rl"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><rect class="g-cpr" y="4" width="14" height="6" rx="3"/></svg><span id="cprLabel">CPR</span></span><span class="num rv" id="cprTime"></span></div>
+        <div class="read" id="readEpi" data-tone=""><span class="rl"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><circle class="g-epi" cx="7" cy="7" r="5"/></svg>Epi</span><span class="num rv" id="epiTime"></span></div>
+        <div class="read" id="readShock" data-tone=""><span class="rl"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path class="g-shock" d="M8.2 0 2.5 8h3.7L5.4 14l6.1-8.6H7.7z"/></svg>Shock</span><span class="num rv" id="shockTime"></span></div>
+      </div>
+    </div>
+    <svg class="strip" id="strip" role="img" aria-label="Strip of the last minutes of the code and what is coming next"></svg>
+    <div class="toast" id="toast" role="status" hidden><span class="tcheck" data-icon="check"></span><span id="loggedText"></span><button class="tundo" id="btnUndo" type="button" hidden>Undo</button></div>
+  </div>
+  <div class="cue" id="cue" hidden>
+    <div class="cuehead">
+      <span class="cueicon f-mute" id="cueIcon"></span>
+      <div class="cuetext">
+        <div class="num cuelbl"><b>Now</b><span id="cueBasis"></span></div>
+        <div class="cuemain" id="cueText" role="status"></div>
+        <div class="cuealso" id="cueAlso"></div>
+      </div>
+    </div>
+    <dl class="nx">
+      <dt>Next</dt><dd class="num" id="cueUp1"></dd>
+      <dt id="cueUp2Label">Then</dt><dd class="num later" id="cueUp2"></dd>
+    </dl>
+  </div>
+  <div class="keys" id="keys">
+    <div class="keytier">
+      <button class="tile big f-blue" type="button" data-act="rhythm"><span class="ti" data-icon="wave"></span><span class="tl">Rhythm Check</span><span class="num ts" id="subRhythm"></span></button>
+      <button class="tile big f-violet" type="button" data-act="shock"><span class="ti" data-icon="bolt"></span><span class="tl">Shock</span><span class="num ts" id="subShock"></span></button>
+      <button class="tile big f-teal" type="button" data-act="epi"><span class="ti" data-icon="syringe"></span><span class="badge">1 mg</span><span class="tl">Epinephrine</span><span class="num ts" id="subEpi"></span></button>
+      <button class="tile big f-gray" type="button" data-act="cpr" id="keyCprTile"><span class="ti" id="cprIcon"></span><span class="tl" id="keyCpr">Pause CPR</span><span class="num ts" id="subCpr"></span></button>
+    </div>
+    <div class="keytier">
+      <button class="tile sm f-teal" type="button" data-act="amio"><span class="ti" data-icon="vial"></span>Amio/Lido</button>
+      <button class="tile sm f-teal" type="button" data-act="meds"><span class="ti" data-icon="pill"></span>Other Meds</button>
+      <button class="tile sm f-teal" type="button" data-act="access"><span class="ti" data-icon="drop"></span>IV/IO</button>
+      <button class="tile sm f-mute" type="button" data-act="airway"><span class="ti" data-icon="wind"></span>Airway</button>
+      <button class="tile sm f-mute" type="button" data-act="pulse"><span class="ti" data-icon="pulse"></span>Pulse</button>
+      <button class="tile sm f-mute" type="button" data-act="etco2"><span class="ti" data-icon="gauge"></span>ETCO2</button>
+      <button class="tile sm f-mute" type="button" data-act="list" id="keyListTile"><span class="ti" data-icon="list"></span><span id="keyList">H&rsquo;s &amp; T&rsquo;s</span></button>
+      <button class="tile sm f-mute" type="button" data-act="note"><span class="ti" data-icon="pencil"></span>Note</button>
+    </div>
+    <div class="keytier">
+      <button class="tile wide f-green" type="button" data-act="rosc" id="keyRosc"><span class="ti" id="roscIcon"></span><span id="keyRoscText">ROSC</span></button>
+      <button class="tile wide f-red" type="button" data-act="end"><span class="ti" data-icon="stop"></span>End Code</button>
     </div>
   </div>
-  <div class="last" id="last" role="status"><span class="what" id="loggedText"></span><span class="num when" id="loggedTime"></span><button class="plain" id="btnUndo" type="button" hidden>Undo</button></div>
-  <div class="keys" id="keys">
-    <button class="key pri" type="button" data-act="rhythm">Rhythm Check</button>
-    <button class="key pri" type="button" data-act="shock">Shock</button>
-    <button class="key pri" type="button" data-act="epi">Epinephrine<small>1 mg</small></button>
-    <button class="key" type="button" data-act="cpr" id="keyCpr">Pause CPR</button>
-    <button class="key sm" type="button" data-act="amio">Amiodarone</button>
-    <button class="key sm" type="button" data-act="meds">Other Meds</button>
-    <button class="key sm" type="button" data-act="airway">Airway</button>
-    <button class="key sm" type="button" data-act="access">IV/IO Access</button>
-    <button class="key sm" type="button" data-act="checks">Pulse, ETCO2</button>
-    <button class="key sm" type="button" data-act="note">Note</button>
-    <button class="key end go" type="button" data-act="rosc" id="keyRosc">ROSC</button>
-    <button class="key end stop" type="button" data-act="end">End Code</button>
-  </div>
-  <div class="listhead"><h2 class="h2">Timeline</h2><button class="plain" id="btnCopyLive" type="button">Copy</button></div>
+  <div class="listhead"><h2 class="h2">Timeline</h2><button class="capsule" id="btnCopyLive" type="button">Copy</button></div>
   <ol class="timeline" id="timeline"></ol>
 </section>
 
 <style>
-.lede{margin:-10px 0 16px;font-size:17px;line-height:1.3;color:var(--label2)}
-.btn{display:block;width:100%;min-height:50px;margin-top:10px;border:0;border-radius:14px;background:var(--fill);font-size:17px;font-weight:600;color:var(--tint)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:0 2px}
+.sumtop{display:flex;align-items:center;gap:12px}
+.outicon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.14);color:var(--m-dim)}
+.outicon.good{color:var(--m-green)}
+.sumtitle{font-family:var(--round);font-size:20px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
+.sumout{margin-top:1px;font-size:13px;line-height:1.3;color:var(--m-dim)}
+.sumdur{flex:none;margin-left:auto;text-align:right}
+.sumdur .bigtime{display:block;font-size:34px}
+.btn{display:block;width:100%;min-height:52px;margin-top:10px;border:0;border-radius:16px;background:var(--surface);box-shadow:var(--card-shadow);font-size:17px;font-weight:600;color:var(--ink)}
 .btn:active{opacity:.6}
-.btn.filled{margin-top:16px;background:var(--tint);color:#fff}
-.group .ev{padding-left:16px}
-.group .evrow{padding-right:16px}
+.btn.filled{margin-top:14px;background:var(--ink);color:var(--canvas)}
 </style>
 <section id="summary" hidden>
-  <h1 class="title" id="sumTitle"></h1>
-  <p class="lede" id="sumOutcome"></p>
-  <div class="group" id="sumFacts"></div>
+  <div class="nav" id="sumNav" hidden><button class="plain" id="btnBack" type="button"><svg viewBox="0 0 8 14" width="9" height="16" aria-hidden="true"><path d="M6.5 1.5 1 7l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Past Codes</button><span class="num wall"></span></div>
+  <div class="panel">
+    <div class="sumtop">
+      <span class="outicon" id="sumIcon"></span>
+      <div style="min-width:0"><div class="num sumtitle" id="sumTitle"></div><div class="sumout" id="sumOutcome"></div></div>
+      <div class="sumdur"><span class="num bigtime" id="sumDur"></span><span class="pnote">duration</span></div>
+    </div>
+    <svg class="strip" id="sumStrip" role="img" aria-label="Strip of the whole code"></svg>
+  </div>
+  <div class="group" id="sumFacts" style="margin-top:12px"></div>
   <button class="btn filled" id="btnCopy" type="button">Copy Record</button>
   <button class="btn" id="btnClose" type="button">Save and Close</button>
-  <button class="plain wide" id="btnReopen" type="button">Reopen Code</button>
   <p class="foot">The copied text has clock times only, with no date.</p>
-  <h2 class="h2">Timeline</h2>
-  <div class="group"><ol class="timeline" id="sumTimeline"></ol></div>
+  <div class="listhead"><h2 class="h2">Timeline</h2><button class="capsule" id="btnReopen" type="button">Reopen Code</button></div>
+  <ol class="timeline" id="sumTimeline"></ol>
   <button class="plain wide red" id="btnDelete" type="button" hidden>Delete Code</button>
 </section>
 
 </div>
 
 <style>
+.mini{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;z-index:10;display:flex;gap:14px;min-height:38px;padding:0 16px;align-items:center;border:0;border-radius:19px;background:rgba(28,28,30,.8);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);box-shadow:0 6px 20px rgba(0,0,0,.28);font-family:var(--round);font-size:15px;font-weight:600;color:#fff;transform:translateX(-50%);white-space:nowrap}
+.mini span + span{font-weight:400;color:rgba(255,255,255,.8)}
 html.locked{overflow:hidden}
 .scrim{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.4);animation:fade .2s ease-out}
-.sheet{width:100%;max-width:520px;max-height:calc(100% - 28px);overflow-y:auto;padding:6px 16px 28px;border-radius:14px 14px 0 0;background:var(--sheet);outline:0;animation:up .34s cubic-bezier(.32,.72,0,1)}
+.sheet{width:100%;max-width:520px;max-height:calc(100% - 28px);overflow-y:auto;padding:6px 16px calc(28px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:var(--sheet);outline:0;animation:up .34s cubic-bezier(.32,.72,0,1)}
 .sheet.large{height:calc(100% - 28px)}
 .sheet.still{animation:none}
 @keyframes up{from{transform:translateY(100%)}}
 @keyframes fade{from{opacity:0}}
-.grab{width:36px;height:5px;margin:0 auto 2px;border-radius:3px;background:var(--label2);opacity:.45}
-.shead{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-height:44px}
-.shead h2{grid-column:2;grid-row:1;margin:0;font-size:17px;line-height:1.3;font-weight:600;text-align:center}
-.shead #sheetCancel{grid-column:1;grid-row:1;justify-self:start}
-.shead #sheetAction{grid-column:3;grid-row:1;justify-self:end}
-.sheet .group{margin-top:18px;background:var(--sheetcell)}
-#sheetBody > .group:first-child{margin-top:10px}
-.ghead{margin:18px 16px 6px;font-size:13px;line-height:1.3;color:var(--label2)}
-.ghead + .group,.gfoot + .group{margin-top:0}
-.gfoot{margin:8px 16px 10px;font-size:13px;line-height:1.38;color:var(--label2)}
-.gfoot.center{text-align:center}
-.row.tint{color:var(--tint)}
-.row.red{color:var(--red)}
+.grab{width:36px;height:5px;margin:0 auto 4px;border-radius:3px;background:var(--ink2);opacity:.4}
+.shead{display:flex;align-items:center;gap:10px;min-height:50px}
+.shead h2{flex:1;min-width:0;margin:0;font-family:var(--round);font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
+.sicon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:11px;background:var(--c);color:#fff}
+.sicon svg{width:19px;height:19px}
+.xbtn{position:relative;display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--ink2)}
+.xbtn svg{width:15px;height:15px;stroke-width:2.8}
+.sheet .group{margin-top:18px;background:var(--sheetcell);box-shadow:none}
+#sheetBody > .group:first-child{margin-top:8px}
+.ghead{margin:16px 4px 0;font-size:13px;line-height:1.3;color:var(--ink2)}
+.gfoot{margin:8px 4px 10px;font-size:13px;line-height:1.38;color:var(--ink2)}
+.ghead + .group,.gfoot + .group{margin-top:8px}
+.row.red{color:var(--red-ink)}
 .row.center{justify-content:center;text-align:center}
 .row.strong{font-weight:600}
+.picks{display:grid;gap:8px;margin-top:8px}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pick{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-height:78px;padding:12px 14px;border:0;border-radius:18px;background:var(--sheetcell);font-size:17px;line-height:1.2;font-weight:600;text-align:left;color:var(--ink);transition:transform .12s ease-out}
+.fam .pick{background-image:linear-gradient(rgba(var(--cr),var(--tint)),rgba(var(--cr),var(--tint)));color:var(--ci)}
+.pick:active{transform:scale(.97)}
+.pa{display:flex}
+.pa svg{width:64px;height:24px}
+.pd{font-size:13px;font-weight:400;color:var(--ink2)}
+.c3 .pick{align-items:center;gap:2px;min-height:66px;padding:8px;font-family:var(--round);font-size:20px;text-align:center}
+.c2 .pick.bare{min-height:66px;font-family:var(--round);font-size:20px}
 .field{display:flex;align-items:center;gap:8px;padding:0 16px}
 .inp{flex:1;min-width:0;min-height:52px;padding:14px 0;border:0;background:none;font-size:17px;line-height:1.3}
 .inp:focus-visible{outline:0}
 textarea.inp{min-height:120px;resize:none}
-.inp.bad,.inp.bad::placeholder{color:var(--red)}
-.unit{flex:none;color:var(--label2)}
-.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:2px 16px 14px}
-.step{min-height:44px;border:0;border-radius:10px;background:var(--fill);font-size:15px;font-weight:500;color:var(--tint)}
+.inp.bad,.inp.bad::placeholder{color:var(--red-ink)}
+.unit{flex:none;color:var(--ink2)}
+.steps{display:flex;gap:8px;padding:2px 16px 14px}
+.step{flex:1;min-width:0;min-height:44px;padding:0;border:0;border-radius:12px;background:var(--fill);font-size:15px;font-weight:600;color:var(--ink)}
+@media (max-width:374px){.step{font-size:13px}}
 .step:active{opacity:.5}
 .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:16px;white-space:pre;overflow:auto}
 </style>
+<button class="mini" id="mini" type="button" aria-label="Back to the top" hidden><span class="num" id="miniTime"></span><span class="num" id="miniCpr"></span><span class="num" id="miniEpi"></span></button>
 <div class="scrim" id="scrim" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
     <div class="grab" aria-hidden="true"></div>
     <div class="shead">
-      <button class="plain" id="sheetCancel" type="button">Cancel</button>
+      <span class="sicon" id="sheetIcon" hidden></span>
       <h2 id="sheetTitle"></h2>
-      <button class="plain strong" id="sheetAction" type="button" hidden></button>
+      <button class="capsule strong" id="sheetAction" type="button" hidden></button>
+      <button class="xbtn" id="sheetCancel" type="button" aria-label="Close" data-icon="x"></button>
     </div>
     <div id="sheetBody"></div>
   </div>
@@ -250,19 +416,22 @@ function derive(events, now) {
   const s = {
     start: null, end: null, endText: "", cprOn: false, cycleStart: null, offSince: null,
     rosc: null, roscTimes: [], epiN: 0, epiLast: null, shockN: 0, shockLast: null,
-    energies: [], firstRhythm: null, meds: []
+    energies: [], firstRhythm: null, meds: [], afterRosc: false
   };
   const evs = ordered(events);
   for (const e of evs) {
     if (e.type === "start") {
       if (s.start === null) { s.start = e.t; s.cprOn = true; s.cycleStart = e.t; }
     } else if (e.type === "cpr_on") {
-      s.cprOn = true; s.cycleStart = e.t; s.offSince = null; s.rosc = null;
+      s.cprOn = true; s.cycleStart = e.t; s.offSince = null; s.rosc = null; s.afterRosc = false;
     } else if (e.type === "cpr_off") {
       if (s.cprOn) { s.cprOn = false; s.offSince = e.t; }
     } else if (e.type === "rhythm") {
       if (s.firstRhythm === null) s.firstRhythm = e.text;
       if (s.cprOn) s.cycleStart = e.t;
+      // An arrest rhythm (VF, pVT, PEA, asystole) logged after ROSC is a re-arrest, even before
+      // CPR is restarted: the code is back in arrest and the hands-off clock runs from this check.
+      else if (s.rosc !== null && rhythmKind(e.text)) { s.rosc = null; s.offSince = e.t; }
     } else if (e.type === "shock") {
       s.shockN++; s.shockLast = e.t; s.energies.push(e.text);
       if (s.cprOn) s.cycleStart = e.t;
@@ -271,7 +440,7 @@ function derive(events, now) {
     } else if (e.type === "med") {
       s.meds.push(e.text);
     } else if (e.type === "rosc") {
-      s.rosc = e.t; s.roscTimes.push(e.t); s.cprOn = false; s.offSince = null;
+      s.rosc = e.t; s.roscTimes.push(e.t); s.cprOn = false; s.offSince = null; s.afterRosc = true;
     } else if (e.type === "end") {
       s.end = e.t; s.endText = e.text; s.cprOn = false; s.offSince = null;
     }
@@ -357,33 +526,224 @@ function nudged(events, id, delta, now) {
   if (t > sec(now)) t = sec(now);
   return t;
 }
+
+// Which side of the sequence a logged rhythm is on. A free-typed rhythm is only
+// classified when its wording is unmistakable. Anything else stays unclassified.
+function rhythmKind(text) {
+  const t = String(text).toLowerCase();
+  if (/\b(vf|v[\s-]?fib|ventricular fibrillation|pvt|pulseless (vt|v[\s-]?tach|ventricular tachycardia))\b/.test(t)) return "shock";
+  if (/\b(pea|pulseless electrical activity|asystole)\b/.test(t)) return "noshock";
+  return "";
+}
+
+// Post-arrest steps: the checklist wording, and a short form for the Up Next line.
+const POST_STEPS = [
+  ["Airway and ventilation managed", "airway and ventilation"], ["Blood pressure supported", "blood pressure"],
+  ["12-lead ECG done", "12-lead ECG"], ["Imaging considered", "imaging"], ["Cause and complications addressed", "cause of arrest"],
+  ["Neuro check off sedation", "neuro check"], ["Temperature control started", "temperature control"]
+];
+
+// The next step for the recorder to call out, worked out only from what was logged.
+// Returns null when no code is running. Counts restart at each ROSC, the way the
+// sequence starts over after a re-arrest. The order followed is the adult cardiac
+// arrest sequence: shock for VF/pVT, IV/IO access after the first shock, epinephrine
+// after the second and then every 3 to 5 min, an antiarrhythmic after the third;
+// for PEA or asystole, epinephrine as soon as possible, then reversible causes
+// (named "H's & T's" in the cue lines, the same words as on their key).
+function cue(events, now) {
+  const s = derive(events, now);
+  if (s.start === null || s.end !== null) return null;
+  let rhythm = null, shockSince = false, shocks = 0, epis = 0, antis = 0, access = s.epiN > 0, airway = false, anyRhythm = false;
+  for (const e of ordered(events)) {
+    if (e.type === "rosc") { rhythm = null; shockSince = false; shocks = 0; epis = 0; antis = 0; }
+    else if (e.type === "rhythm") { rhythm = { text: e.text, kind: rhythmKind(e.text) }; shockSince = false; anyRhythm = true; }
+    else if (e.type === "shock") { shocks++; shockSince = true; }
+    else if (e.type === "epi") epis++;
+    else if (e.type === "med") { if (/amiodarone|lidocaine/i.test(e.text)) antis++; access = true; }
+    else if (e.type === "access") access = true;
+    else if (e.type === "airway") { if (/intubat|supraglottic|endotracheal|tube/i.test(e.text)) airway = true; }
+  }
+  if (s.rosc !== null) {
+    const done = new Set(events.filter(e => e.t >= s.rosc && e.text.indexOf("Post-arrest: ") === 0).map(e => e.text.slice(13)));
+    const open = POST_STEPS.filter(p => !done.has(p[0])).map(p => p[1]);
+    return { mode: "rosc", text: "Post-arrest care", key: open.length ? "list" : "", also: [], basis: "ROSC at " + clock(s.rosc), alt: false,
+      up: open.length ? [open.slice(0, 2).join(", "), open.slice(2, 4).join(", ")] : ["checklist complete", ""] };
+  }
+
+  // A logged shock means the rhythm was shockable, even if the check itself was not logged.
+  const kind = rhythm && rhythm.kind ? rhythm.kind : shockSince ? "shock" : "";
+  const basis = [rhythm ? rhythm.text : "No rhythm logged", shocks + (shocks === 1 ? " shock" : " shocks"), epis + " epi"].join(", ") + (s.roscTimes.length ? " since ROSC" : "");
+  const waited = s.sinceEpi === null || s.sinceEpi >= EPI_MIN_MS;
+  const due = [];
+  if ((kind === "noshock" || shocks >= 2 || epis >= 1) && waited) due.push({ text: s.sinceEpi === null ? "Epinephrine now" : "Epinephrine due (3 to 5 min)", short: "epinephrine", key: "epi", lead: true });
+  if (!access && (kind === "noshock" || shocks >= 1)) due.push({ text: "Get IV/IO access", short: "IV/IO access", key: "access", lead: true });
+  if (kind === "shock" && shocks >= 3 && antis === 0) due.push({ text: "Amiodarone or lidocaine", short: "antiarrhythmic", key: "amio", lead: true });
+  if (!airway && (kind === "noshock" || shocks >= 2)) due.push({ short: "airway", lead: false });
+  if (kind === "noshock" || (kind === "shock" && shocks >= 3)) due.push({ short: "H’s & T’s", lead: false });
+
+  const out = { mode: "arrest", text: "Continue CPR", key: "", also: [], basis: basis, alt: false };
+  if (kind === "shock" && !shockSince) { out.text = "Shock, then resume CPR"; out.key = "shock"; }
+  else if (!s.cprOn) { out.text = s.afterRosc ? "Restart CPR" : "Resume CPR"; out.key = "cpr"; }
+  else if (!rhythm && !shockSince) { out.text = anyRhythm ? "Check rhythm" : "Attach pads, check rhythm"; out.key = "rhythm"; }
+  else if (s.cycleDue) { out.text = "Rhythm check due (2 min)"; out.key = "rhythm"; }
+  else {
+    const i = due.findIndex(d => d.lead);
+    if (i >= 0) { out.text = due[i].text; out.key = due[i].key; due.splice(i, 1); }
+  }
+  out.also = due.map(d => d.short).slice(0, 3);
+
+  // Up next, as two lines: what follows the current step, then what follows that.
+  // Mid-cycle that is the countdown to the rhythm check and what the sequence calls for
+  // after it on the current side. At the rhythm check itself the two lines are the two
+  // branches, and alt is set so the page can label the second one "Or".
+  const afterShock = k => (k <= 1 ? (access ? "" : "IV/IO access")
+    : k === 2 ? [epis === 0 ? "epinephrine" : "", airway ? "" : "airway"].filter(Boolean).join(", ")
+    : antis === 0 ? "amio/lido" : "H’s & T’s");
+  const withItems = (head, items) => head + (items ? ", " + items : "");
+  const shockLine = "VF/pVT: " + withItems("shock " + (shocks + 1), afterShock(shocks + 1));
+  const noShockLine = "PEA/asystole: " + (epis === 0 ? "epinephrine, H’s & T’s" : "CPR, H’s & T’s");
+  const pathLine = kind === "noshock" ? noShockLine : shockLine;
+  if (kind === "shock" && !shockSince) out.up = [withItems("CPR 2 min", afterShock(shocks + 1)), "rhythm check at 2 min"];
+  else if (!s.cprOn) out.up = ["2 min of CPR, then rhythm check", pathLine];
+  else if ((!rhythm && !shockSince) || s.cycleDue) { out.up = [shockLine, noShockLine]; out.alt = true; }
+  else {
+    const parts = ["rhythm check in " + fmt(CYCLE_MS - s.cycle)];
+    if ((kind === "noshock" || shocks >= 2 || epis >= 1) && s.sinceEpi !== null && s.sinceEpi < EPI_MIN_MS) parts.push("epi in " + fmt(EPI_MIN_MS - s.sinceEpi));
+    out.up = [parts.join(", "), pathLine];
+  }
+  return out;
+}
+
+// What the strip draws, as times only: stretches of compressions, the open part of the
+// current 2 minute cycle, a mark for each logged event, and the epinephrine window.
+// live is false for the still picture of a finished code.
+function stripModel(events, now, t0, t1, live) {
+  const s = derive(events, now);
+  const m = { t0: t0, t1: t1, now: now, live: live, on: [], ghost: null, over: null, checkAt: null, off: null, win: null, marks: [], ticks: [] };
+  let a = null, started = false, nShock = 0, nEpi = 0;
+  for (const e of ordered(events)) {
+    if (e.type === "start") { if (!started) { started = true; a = e.t; } }
+    else if (e.type === "cpr_on") { if (a === null) a = e.t; }
+    else if (e.type === "cpr_off" || e.type === "rosc" || e.type === "end") { if (a !== null) { m.on.push({ a: a, b: e.t, open: false }); a = null; } }
+    if (e.type === "rhythm") m.marks.push({ t: e.t, type: "rhythm", text: e.text });
+    else if (e.type === "shock") m.marks.push({ t: e.t, type: "shock", n: ++nShock });
+    else if (e.type === "epi") m.marks.push({ t: e.t, type: "epi", n: ++nEpi });
+    else if (e.type === "rosc") m.marks.push({ t: e.t, type: "rosc" });
+    else if (e.type === "med" || e.type === "airway" || e.type === "access" || e.type === "obs" || e.type === "note") m.marks.push({ t: e.t, type: "minor" });
+  }
+  if (a !== null) m.on.push({ a: a, b: now, open: true });
+  if (live && s.end === null) {
+    if (s.cprOn) {
+      m.checkAt = s.cycleStart + CYCLE_MS;
+      if (now < m.checkAt) m.ghost = { a: now, b: m.checkAt }; else m.over = { a: m.checkAt, b: now };
+    } else if (s.rosc === null && s.offSince !== null) {
+      m.off = { a: s.offSince, b: now };
+    }
+    if (s.inArrest && s.epiLast !== null) {
+      const wa = s.epiLast + EPI_MIN_MS, wb = s.epiLast + EPI_MAX_MS;
+      m.win = { a: wa, b: wb, state: now < wa ? "ahead" : now < wb ? "open" : "over" };
+    }
+  }
+  // minute marks, counted from the start of the code and spaced to suit the span shown
+  if (s.start !== null) {
+    const span = t1 - t0;
+    const major = span <= 480000 ? 60000 : span <= 2400000 ? 300000 : span <= 7200000 ? 600000 : 1800000;
+    const minor = major === 60000 ? 30000 : major === 300000 ? 60000 : major === 600000 ? 300000 : 600000;
+    for (let k = Math.max(0, Math.ceil((t0 - s.start) / minor)); s.start + k * minor <= t1; k++) {
+      const whole = (k * minor) % major === 0;
+      m.ticks.push({ t: s.start + k * minor, major: whole, label: whole ? fmt(k * minor) : "" });
+    }
+  }
+  return m;
+}
 /*</logic>*/
 
 const KEY = "acls-code-recorder.v1";
 const MAX_HISTORY = 20;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const SVGNS = "http://www.w3.org/2000/svg";
 const CHEVRON = '<svg viewBox="0 0 8 14" width="8" height="14" aria-hidden="true"><path d="M1.5 1.5 7 7l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-let store = { current: null, history: [], lastEnergy: null };
+// One small icon set, drawn for this page: 24 px grid, 2 px round strokes, a few solids.
+const I = (d, solid) => '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="' + (solid ? "currentColor" : "none") + '" stroke="' + (solid ? "none" : "currentColor") + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
+const ICONS = {
+  wave: I('<path d="M2 13h4l2.5-6 3.5 11 3-8 1.5 3H22"/>'),
+  bolt: I('<path d="M13.5 2 5 13.5h5.5L9.5 22 19 10h-5.5z"/>', true),
+  syringe: I('<path d="m17 3 4 4M19 5l-3 3M14 6l4 4-8.5 8.5a2 2 0 0 1-2.8 0l-1.2-1.2a2 2 0 0 1 0-2.8zM6.5 17.5 3 21M11 9l2 2M8.5 11.5l2 2"/>'),
+  pause: I('<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.2"/>'),
+  play: I('<path d="M8 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L9.2 4.1A.8.8 0 0 0 8 4.8z"/>', true),
+  cycle: I('<path d="M20 12a8 8 0 1 1-2.4-5.7M20 3.5V8h-4.5"/>'),
+  vial: I('<path d="M9 3h6v3H9zM10 6v2.6a2 2 0 0 1-.6 1.4l-.8.8a2 2 0 0 0-.6 1.4V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-6.8a2 2 0 0 0-.6-1.4l-.8-.8a2 2 0 0 1-.6-1.4V6M8 15h8"/>'),
+  pill: I('<g transform="rotate(-45 12 12)"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></g>'),
+  wind: I('<path d="M3 8h10a2.5 2.5 0 1 0-2.5-2.5M3 12h14a2.5 2.5 0 1 1-2.5 2.5M3 16h6"/>'),
+  drop: I('<path d="M12 3s6.5 6.6 6.5 11.3a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z"/>'),
+  gauge: I('<path d="M4 17a8 8 0 1 1 16 0M12 17l4.5-6"/>'),
+  pulse: I('<path d="M12 20S4.5 15.4 4.5 9.9a4.1 4.1 0 0 1 7.5-2.4 4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>'),
+  list: I('<path d="M10.5 6H20M10.5 12H20M10.5 18H20M4 6l1.3 1.3L7.6 5M4 12l1.3 1.3L7.6 11M4 18l1.3 1.3L7.6 17"/>'),
+  pencil: I('<path d="M4 20l1-4.5L15.5 5 19 8.5 8.5 19zM13.5 7l3.5 3.5"/>'),
+  heart: I('<path d="M12 20.5S4 15.6 4 9.9a4.4 4.4 0 0 1 8-2.7 4.4 4.4 0 0 1 8 2.7c0 5.7-8 10.6-8 10.6z"/>', true),
+  stop: I('<rect x="6" y="6" width="12" height="12" rx="3"/>', true),
+  flag: I('<path d="M5 21V4h12l-2.5 4 2.5 4H5"/>'),
+  undo: I('<path d="M8.5 6 4 10.5 8.5 15M4.5 10.5H14a5.5 5.5 0 0 1 0 11h-3"/>'),
+  check: I('<path d="m5 12.5 4.5 4.5L19 7"/>'),
+  x: I('<path d="M6 6l12 12M18 6 6 18"/>')
+};
+// Tiny rhythm strips for the rhythm picker.
+const wave = d => '<svg viewBox="0 0 64 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
+const WAVES = {
+  "VF": "M2 12l4-5 4 8 5-9 4 10 5-7 4 6 5-9 4 8 5-6 4 5 5-4 4 3 5-2",
+  "Pulseless VT": "M2 16 7 4l6 16 6-16 6 16 6-16 6 16 6-16 6 16 6-16 5 12",
+  "PEA": "M2 14h10l2-2 2 2h2l2-9 3 13 2-4h9l2-2 2 2h2l2-9 3 13 2-4h15",
+  "Asystole": "M2 13c10-1.5 20 1.5 30 0s20-1.5 30 0"
+};
+// Icon and color family for each kind of entry, and for each cue.
+const KIND = { start: ["flag", "f-mute"], cpr_on: ["play", "f-mute"], cpr_off: ["pause", "f-red"], rhythm: ["wave", "f-blue"], shock: ["bolt", "f-violet"], epi: ["syringe", "f-teal"], med: ["pill", "f-teal"], airway: ["wind", "f-mute"], access: ["drop", "f-teal"], obs: ["gauge", "f-mute"], note: ["pencil", "f-mute"], rosc: ["heart", "f-green"], end: ["stop", "f-red"] };
+const CUEICON = { rhythm: KIND.rhythm, shock: KIND.shock, epi: KIND.epi, access: KIND.access, amio: ["vial", "f-teal"], cpr: ["play", "f-red"], "": ["cycle", "f-mute"] };
+const LIST = ["list", "f-mute"], PULSE = ["pulse", "f-mute"];
+// A few entries get a closer icon than their type alone gives.
+function kindOf(type, text) {
+  if (type === "obs" && /^Pulse check/.test(text)) return PULSE;
+  if (type === "obs" && /^(Considered|Post-arrest): /.test(text)) return LIST;
+  if (type === "med" && /^(Amiodarone|Lidocaine)/.test(text)) return CUEICON.amio;
+  return KIND[type] || KIND.note;
+}
+
+const CAUSES = [
+  ["H’s", ["Hypovolemia", "Hypoxia", "Acidosis (hydrogen ion)", "Low or high potassium", "Hypothermia"]],
+  ["T’s", ["Tension pneumothorax", "Cardiac tamponade", "Toxins", "Pulmonary thrombosis", "Coronary thrombosis"]]
+];
+const POST = [[null, POST_STEPS.map(p => p[0])]];
+
+let store = { current: null, history: [], lastEnergy: null, cues: true, theme: "auto" };
 let view = "idle", viewing = -1, lastId = null, uidN = 0, wake = null;
-let back = null, sheetRun = null, sheetClosed = null;
+let back = null, sheetRun = null, sheetClosed = null, toastTimer = null, shownAt = 0, panelOut = false;
 const taps = {};
 
 const $ = id => document.getElementById(id);
+const keyEls = Array.from(document.querySelectorAll("#keys .tile"));
+const walls = Array.from(document.querySelectorAll(".wall"));
 function el(tag, cls, text) {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
   if (text != null) n.textContent = text;
   return n;
 }
+function sv(tag, attrs, text) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  return n;
+}
 function setText(node, t) { if (node.textContent !== t) node.textContent = t; }
+function setTone(node, t) { if (node.dataset.tone !== t) node.dataset.tone = t; }
+function setIcon(node, name) { if (node.dataset.shown !== name) { node.dataset.shown = name; node.innerHTML = ICONS[name]; } }
 function chev() { const c = el("span", "chev"); c.innerHTML = CHEVRON; return c; }
 const uid = () => "e" + Date.now().toString(36) + (uidN++).toString(36);
 function dateStr(t) { const d = new Date(t); return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); }
 // A second tap on the same key inside 0.7 s is treated as a slip.
 function tap(k) { const n = Date.now(); if (taps[k] && n - taps[k] < 700) return false; taps[k] = n; return true; }
 
-/* ---------- saved data (same keys and shapes as the first version) ---------- */
+/* ---------- saved data (same keys and shapes as every earlier version) ---------- */
 function okCode(c) {
   return !!c && typeof c === "object" && Array.isArray(c.events) && c.events.length > 0 && c.events.every(e =>
     e && typeof e.id === "string" && typeof e.t === "number" && isFinite(e.t) && typeof e.type === "string" && typeof e.text === "string");
@@ -396,12 +756,27 @@ function tidy(c) {
   return c;
 }
 function clean(d) {
-  const out = { current: null, history: [], lastEnergy: null };
+  const out = { current: null, history: [], lastEnergy: null, cues: true, theme: "auto" };
   if (!d || typeof d !== "object") return out;
   if (okCode(d.current)) out.current = tidy(d.current);
   if (Array.isArray(d.history)) out.history = d.history.filter(okCode).map(tidy).slice(0, MAX_HISTORY);
   if (typeof d.lastEnergy === "number") out.lastEnergy = d.lastEnergy;
+  out.cues = d.cues !== false;
+  if (d.theme === "light" || d.theme === "dark" || d.theme === "auto") out.theme = d.theme;
   return out;
+}
+// The viewer this page sits in may set data-theme on the root itself. Auto follows that value
+// (or the phone, when there is none). Light and Dark are written over it, and written again
+// if the viewer sets its own value later.
+const root = document.documentElement;
+let hostTheme = root.dataset.theme || "", themeWatch = null;
+function applyTheme(t) {
+  const want = t === "light" || t === "dark" ? t : hostTheme;
+  if ((root.dataset.theme || "") !== want) {
+    if (want) root.dataset.theme = want; else delete root.dataset.theme;
+    if (themeWatch) themeWatch.takeRecords();            // our own write is not news
+  }
+  for (const b of document.querySelectorAll("#themeSeg button")) b.setAttribute("aria-checked", String(b.dataset.themeOpt === t));
 }
 function load() {
   try { const raw = localStorage.getItem(KEY); return raw ? clean(JSON.parse(raw)) : null; } catch (e) { return null; }
@@ -417,29 +792,35 @@ function setView(v) {
   view = v;
   document.body.dataset.view = v;
   for (const id of ["idle", "live", "summary"]) $(id).hidden = id !== v;
-  $("btnStarted").hidden = v !== "live";
-  $("btnBack").hidden = !(v === "summary" && viewing >= 0);
+  if (v !== "live") { $("toast").hidden = true; clearTimeout(toastTimer); }
   if (v === "idle") renderIdle();
-  if (v === "live") { renderTimeline(); renderTimers(); keepAwake(); } else releaseWake();
+  if (v === "live") { renderTimeline(); renderTimers(true); keepAwake(); } else releaseWake();
   if (v === "summary") renderSummary();
+  panelOut = false;
+  syncMini();
   window.scrollTo(0, 0);
 }
 function refresh() {
-  if (view === "live") { renderTimeline(); renderTimers(); }
+  if (view === "live") { renderTimeline(); renderTimers(true); }
   else if (view === "summary") renderSummary();
 }
+function syncMini() { $("mini").hidden = !(view === "live" && panelOut); }
 
 function fillList(list, events, editable, newestFirst) {
   const L = lines(events);
   if (newestFirst) L.reverse();
   list.textContent = "";
   for (const l of L) {
-    const li = el("li", "ev");
+    const kind = kindOf(l.type, l.label);
+    const li = el("li");
     const row = el(editable ? "button" : "div", "evrow");
     if (editable) { row.type = "button"; row.dataset.id = l.id; }
+    const dot = el("span", "dot " + kind[1]);
+    dot.innerHTML = ICONS[kind[0]];
+    row.appendChild(dot);
     const main = el("span", "evmain");
     main.appendChild(el("span", "evx", l.label));
-    main.appendChild(el("span", "evsub num", l.off + (l.adj ? " · time adjusted" : "")));
+    main.appendChild(el("span", "evsub num", l.off + (l.adj ? ", time adjusted" : "")));
     row.appendChild(main);
     row.appendChild(el("span", "evt num", l.clock));
     if (editable) row.appendChild(chev());
@@ -457,9 +838,11 @@ function renderIdle() {
     const row = el("button", "row");
     row.type = "button";
     row.dataset.i = String(i);
+    const good = /rosc/i.test(s.endText) && !/stopped/i.test(s.endText);
+    row.appendChild(el("span", "hdot" + (good ? " good" : "")));
     const main = el("span", "evmain");
     main.appendChild(el("span", "evx num", dateStr(s.start) + ", " + clock(s.start).slice(0, 5)));
-    main.appendChild(el("span", "evsub num", fmt(s.elapsed, true) + " · " + (s.endText || "No outcome recorded")));
+    main.appendChild(el("span", "evsub num", fmt(s.elapsed, true) + ", " + (s.endText || "No outcome recorded")));
     row.appendChild(main);
     row.appendChild(chev());
     list.appendChild(row);
@@ -467,37 +850,190 @@ function renderIdle() {
   $("past").hidden = store.history.length === 0;
 }
 
-function renderTimers() {
+/* ---------- the strip: the code drawn on a time axis ---------- */
+// Width of a caption as the strip will draw it, measured once and remembered.
+let capW = {};
+function captionWidth(svg, text, cls) {
+  const key = cls + "|" + text;
+  if (capW[key]) return capW[key];
+  const t = svg.appendChild(sv("text", { class: cls, x: 0, y: -40 }, text));
+  let w = 0;
+  try { w = t.getComputedTextLength(); } catch (e) {}
+  svg.removeChild(t);
+  if (w > 0) capW[key] = w; else w = text.length * 6.4;   // not on screen yet: a fair guess
+  return w;
+}
+// Lanes, top to bottom: rhythm names, compressions, shocks, epinephrine, minutes.
+function drawStrip(svg, m) {
+  const W = Math.max(200, Math.round(svg.getBoundingClientRect().width) || 320), H = 100;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.textContent = "";
+  const span = m.t1 - m.t0, X = t => (t - m.t0) / span * W, nowX = X(m.now), n1 = v => v.toFixed(1);
+  const add = (tag, attrs, text) => svg.appendChild(sv(tag, attrs, text));
+  const halfW = (s, cls) => captionWidth(svg, s, cls) / 2 + 1;
+  // A bar whose ends are each rounded or cut square.
+  const bar = (a, b, y, h, L, R, cls) => {
+    const x1 = Math.max(-10, X(a)), x2 = Math.min(W + 10, X(b)), r = h / 2;
+    if (x2 - x1 < 0.5) return;
+    if (x2 - x1 < (L ? r : 0) + (R ? r : 0)) L = R = false;
+    add("path", { class: cls, d: "M" + n1(x1 + (L ? r : 0)) + " " + y + "H" + n1(x2 - (R ? r : 0)) + (R ? "a" + r + " " + r + " 0 0 1 0 " + h : "v" + h) +
+      "H" + n1(x1 + (L ? r : 0)) + (L ? "a" + r + " " + r + " 0 0 1 0 " + (-h) : "") + "z" });
+  };
+
+  if (m.live && nowX < W) add("rect", { x: n1(nowX), y: 15, width: n1(W - nowX), height: 63.5, class: "s-future" });
+
+  add("line", { x1: 0, y1: 78.5, x2: W, y2: 78.5, class: "s-ax" });
+  for (const t of m.ticks) {
+    const x = X(t.t);
+    if (x < 0 || x > W) continue;
+    if (t.major) add("line", { x1: n1(x), y1: 15, x2: n1(x), y2: 78.5, class: "s-grid" });
+    add("line", { x1: n1(x), y1: 78.5, x2: n1(x), y2: t.major ? 85 : 82, class: "s-ax" });
+    if (t.major && x > 12 && x < W - 12) add("text", { x: n1(x), y: 96.5, "text-anchor": "middle", class: "s-axl" }, t.label);
+  }
+
+  // compressions: the running stretch is cut square at the now line, and turns orange past 2 min
+  for (const seg of m.on) {
+    const cut = !!seg.open && m.live;
+    if (cut && m.over) { bar(seg.a, m.over.a, 20, 12, true, false, "s-cpr"); bar(m.over.a, m.over.b, 20, 12, false, false, "s-over"); }
+    else bar(seg.a, seg.b, 20, 12, true, !cut, "s-cpr");
+  }
+  if (m.ghost) {
+    const x2 = Math.min(W + 10, X(m.ghost.b));
+    if (x2 - nowX > 6) add("path", { class: "s-ghost", d: "M" + n1(nowX) + " 20.75H" + n1(x2 - 5.25) + "a5.25 5.25 0 0 1 0 10.5H" + n1(nowX) });
+  }
+  if (m.off && nowX - Math.max(0, X(m.off.a)) > 6) add("line", { x1: n1(Math.max(0, X(m.off.a)) + 3), y1: 26, x2: n1(nowX - 3), y2: 26, class: "s-off" });
+
+  // the 3 to 5 minute epinephrine window, drawn ahead until the now line reaches it
+  if (m.win) {
+    const x1 = Math.max(0, X(m.win.a)), x2 = Math.min(W, X(m.win.b)), cap = "epi 3 to 5 min";
+    bar(m.win.a, m.win.b, 59.75, 12.5, true, true, "s-win " + m.win.state);
+    const l = (m.win.state === "open" ? Math.max(x1, nowX + 3) : x1) + 5, r = x2 - 5;
+    if (r - l >= 2 * halfW(cap, "s-wl")) add("text", { x: n1((l + r) / 2), y: 69.8, "text-anchor": "middle", class: "s-wl " + m.win.state }, cap);
+    if (m.win.state === "over") add("line", { x1: n1(Math.max(0, X(m.win.b)) + 2), y1: 66, x2: n1(nowX - 2), y2: 66, class: "s-tail" });
+  }
+
+  // the now line goes under the marks, so an entry logged this second stays readable
+  if (m.live) add("line", { x1: n1(nowX), y1: 11, x2: n1(nowX), y2: 78.5, class: "s-now" });
+
+  const labels = [];
+  const short = t => (/pulseless\s+(vt|v[\s-]?tach)/i.test(t) ? "pVT" : t.length > 9 ? t.slice(0, 8) + "…" : t);
+  for (const k of m.marks) {
+    const x = X(k.t);
+    if (x < -8 || x > W + 8) continue;
+    if (k.type === "rhythm") {
+      add("line", { x1: n1(x), y1: 15, x2: n1(x), y2: 36, class: "s-tick" });
+      labels.push({ x: x, text: short(k.text), cls: "s-lbl" });
+    } else if (k.type === "shock") {
+      add("path", { d: "M" + n1(x + 1.5) + " 39l-5.5 8.5h4l-1 6 5.5-8.5h-4z", class: "s-bolt" });
+    } else if (k.type === "epi") {
+      add("circle", { cx: n1(x), cy: 66, r: 7, class: "s-epi" });
+      add("text", { x: n1(x), y: 69.5, "text-anchor": "middle", class: "s-epin" }, String(k.n));
+    } else if (k.type === "rosc") {
+      add("line", { x1: n1(x), y1: 15, x2: n1(x), y2: 78, class: "s-roscl" });
+      labels.push({ x: x, text: "ROSC", cls: "s-lbl rosc" });
+    } else {
+      add("circle", { cx: n1(x), cy: 78.5, r: 2.2, class: "s-minor" });
+    }
+  }
+  // Names sit over their marks. Newest first: each keeps clear of the now line and of the
+  // name after it, and one that would land too far from its mark is left out.
+  let free = m.live ? nowX - 7 : W;
+  for (let i = labels.length - 1; i >= 0; i--) {
+    const L = labels[i], h = halfW(L.text, L.cls);
+    let cx = Math.min(L.x, free - h);
+    if (!m.live) cx = Math.max(cx, h);
+    if (cx + h > free + 0.5 || cx < L.x - 2 * h - 12) continue;
+    add("text", { x: n1(cx), y: 11, "text-anchor": "middle", class: L.cls }, L.text);
+    free = cx - h - 5;
+  }
+  if (m.ghost && m.checkAt !== null) {
+    const x = X(m.checkAt), h = halfW("check", "s-lbl soon"), cx = Math.min(Math.max(x, nowX + 7 + h), W - h);
+    add("line", { x1: n1(x), y1: 15, x2: n1(x), y2: 36, class: "s-tick soon" });
+    if (cx - h >= nowX + 6) add("text", { x: n1(cx), y: 11, "text-anchor": "middle", class: "s-lbl soon" }, "check");
+  }
+
+  if (m.live) {
+    // both edges fade into the monitor surface, so the past slides out and the future slides in
+    const defs = add("defs", {});
+    for (const side of ["L", "R"]) {
+      const g = defs.appendChild(sv("linearGradient", { id: svg.id + "Fade" + side, x1: side === "L" ? 0 : 1, y1: 0, x2: side === "L" ? 1 : 0, y2: 0 }));
+      g.appendChild(sv("stop", { offset: 0, "stop-color": "#0B0C10", "stop-opacity": 1 }));
+      g.appendChild(sv("stop", { offset: 1, "stop-color": "#0B0C10", "stop-opacity": 0 }));
+      add("rect", { x: side === "L" ? 0 : W - 20, y: 0, width: 20, height: H, fill: "url(#" + svg.id + "Fade" + side + ")" });
+    }
+    add("path", { d: "M" + n1(nowX - 4.5) + " 4h9l-4.5 7z", class: "s-cap" });
+  }
+}
+
+function renderTimers(force) {
   const c = store.current;
   if (!c) return;
-  const s = derive(c.events, sec(Date.now()));
-  setText($("tElapsed"), fmt(s.elapsed, true));
+  // Everything shown depends only on the entries and the whole second, so between seconds
+  // there is nothing to work out again. A change to the entries always comes in with force.
+  const nowS = sec(Date.now());
+  if (!force && nowS === shownAt) return;
+  shownAt = nowS;
+  const s = derive(c.events, nowS);
+  const elapsed = fmt(s.elapsed, true);
+  setText($("tElapsed"), elapsed);
+  $("tElapsed").classList.toggle("long", elapsed.length > 5);
   setText($("btnStarted"), "Started " + clock(s.start));
 
-  let label = "CPR cycle", time, sub = "", flag = "", tone = "";
-  if (s.cprOn) {
-    time = fmt(s.cycle); sub = "of 2:00";
-    if (s.cycleDue) { tone = "warn"; flag = "2 min reached"; }
-  } else if (s.rosc !== null) {
-    label = "Since ROSC"; time = fmt(s.sinceRosc || 0); tone = "ok"; flag = "CPR stopped";
-  } else {
-    label = "Hands off"; time = fmt(s.handsOff || 0); tone = (s.handsOff || 0) >= HANDS_OFF_MS ? "crit" : "warn"; flag = "CPR paused";
-  }
-  $("readCpr").dataset.tone = tone;
-  setText($("cprLabel"), label); setText($("cprTime"), time); setText($("cprFoot"), sub); setText($("cprFlag"), flag);
-  setText($("keyCpr"), s.cprOn ? "Pause CPR" : s.rosc !== null ? "Restart CPR" : "Resume CPR");
-  $("keyRosc").disabled = s.rosc !== null;
-
-  tone = ""; flag = "";
-  if (s.epiState === "window") { tone = "warn"; flag = "3 min reached"; }
-  else if (s.epiState === "over") { tone = "crit"; flag = "5 min passed"; }
-  $("readEpi").dataset.tone = tone;
-  setText($("epiTime"), s.sinceEpi === null ? "--:--" : fmt(s.sinceEpi));
-  setText($("epiFoot"), s.epiN ? "Dose " + s.epiN : "None given");
-  setText($("epiFlag"), flag);
-
+  // the three readouts on the panel all count up from the last event of their kind
+  let label = "CPR", time, tone = "";
+  if (s.cprOn) { time = fmt(s.cycle); if (s.cycleDue) tone = "warn"; }
+  else if (s.rosc !== null) { label = "ROSC"; time = fmt(s.sinceRosc || 0); tone = "ok"; }
+  else { label = "Paused"; time = fmt(s.handsOff || 0); tone = (s.handsOff || 0) >= HANDS_OFF_MS ? "crit" : "warn"; }
+  const epiTime = s.sinceEpi === null ? "--:--" : fmt(s.sinceEpi);
+  setTone($("readCpr"), tone);
+  setText($("cprLabel"), label);
+  setText($("cprTime"), time);
+  setTone($("readEpi"), s.epiState === "window" ? "warn" : s.epiState === "over" ? "crit" : "");
+  setText($("epiTime"), epiTime);
   setText($("shockTime"), s.sinceShock === null ? "--:--" : fmt(s.sinceShock));
-  setText($("shockFoot"), s.shockN ? s.shockN + (s.shockN === 1 ? " shock" : " shocks") : "None given");
+
+  // live state on the keys themselves
+  const lastRhythm = ordered(c.events).filter(e => e.type === "rhythm").pop();
+  setText($("subRhythm"), lastRhythm ? lastRhythm.text + ", " + fmt(nowS - lastRhythm.t) + " ago" : "Not checked yet");
+  setText($("subShock"), s.shockN ? s.shockN + " given, " + fmt(s.sinceShock) + " ago" : "None yet");
+  setText($("subEpi"), s.epiN ? "Dose " + s.epiN + ", " + fmt(s.sinceEpi) + " ago" : "None yet");
+  const paused = !s.cprOn && s.rosc === null;
+  setText($("keyCpr"), s.cprOn ? "Pause CPR" : s.afterRosc ? "Restart CPR" : "Resume CPR");
+  setText($("subCpr"), s.cprOn ? "Compressions on" : s.rosc !== null ? "Stopped at ROSC" : "Hands off " + fmt(s.handsOff || 0));
+  setIcon($("cprIcon"), s.cprOn ? "pause" : "play");
+  $("keyCprTile").classList.toggle("f-red", paused);
+  $("keyCprTile").classList.toggle("f-gray", !paused);
+  // after ROSC: the ROSC key offers to take the entry back, and the checklist key opens post-arrest care
+  const after = s.rosc !== null;
+  setText($("keyRoscText"), after ? "Undo ROSC" : "ROSC");
+  setIcon($("roscIcon"), after ? "undo" : "heart");
+  $("keyRosc").classList.toggle("f-gray", after);
+  $("keyRosc").classList.toggle("f-green", !after);
+  setText($("keyList"), after ? "Checklist" : "H’s & T’s");
+  $("keyListTile").classList.toggle("f-green", after);
+  $("keyListTile").classList.toggle("f-mute", !after);
+
+  // next-step cue, when the switch on the start screen is on
+  const q = store.cues ? cue(c.events, nowS) : null;
+  $("cue").hidden = !q;
+  if (q) {
+    const ic = q.mode === "rosc" ? KIND.rosc : CUEICON[q.key] || CUEICON[""];
+    const tileIcon = $("cueIcon");
+    setIcon(tileIcon, ic[0]);
+    if (tileIcon.dataset.family !== ic[1]) { tileIcon.dataset.family = ic[1]; tileIcon.className = "cueicon " + ic[1]; }
+    setText($("cueBasis"), q.basis);
+    setText($("cueText"), q.text);
+    setText($("cueAlso"), q.also.length ? "Also " + q.also.join(", ") : "");
+    setText($("cueUp1"), q.up[0]);
+    setText($("cueUp2"), q.up[1]);
+    setText($("cueUp2Label"), q.up[1] ? (q.alt ? "Or" : "Then") : "");
+  }
+  for (const k of keyEls) k.classList.toggle("next", !!q && q.key !== "" && k.dataset.act === q.key);
+
+  drawStrip($("strip"), stripModel(c.events, nowS, nowS - 150000, nowS + 210000, true));
+  setText($("miniTime"), elapsed);
+  setText($("miniCpr"), label + " " + time);
+  setText($("miniEpi"), "Epi " + epiTime);
 }
 
 function renderSummary() {
@@ -505,37 +1041,46 @@ function renderSummary() {
   const code = hist ? store.history[viewing] : store.current;
   if (!code) { viewing = -1; setView(store.current ? "live" : "idle"); return; }
   const s = derive(code.events, sec(Date.now()));
+  const good = /rosc/i.test(s.endText) && !/stopped/i.test(s.endText);
+  const icon = $("sumIcon");
+  icon.innerHTML = ICONS[good ? "heart" : "flag"];
+  icon.classList.toggle("good", good);
   setText($("sumTitle"), hist ? dateStr(s.start) + ", " + clock(s.start).slice(0, 5) : "Code Ended");
   setText($("sumOutcome"), s.endText || "No outcome recorded");
+  setText($("sumDur"), fmt(s.elapsed, true));
   const g = $("sumFacts");
   g.textContent = "";
   const fact = (k, v) => { const r = el("div", "row"); r.appendChild(el("span", "rtitle", k)); r.appendChild(el("span", "rdetail num", v)); g.appendChild(r); };
   fact("Started", clock(s.start));
   fact("Ended", s.end === null ? "--:--" : clock(s.end));
-  fact("Duration", fmt(s.elapsed, true));
   fact("First rhythm", s.firstRhythm || "Not recorded");
   fact("Shocks", String(s.shockN));
   fact("Epinephrine doses", String(s.epiN));
   if (s.roscTimes.length) fact("ROSC", s.roscTimes.map(clock).join(", "));
   fillList($("sumTimeline"), code.events, !hist, false);
   $("btnClose").hidden = hist;
-  $("btnReopen").hidden = hist;
+  setText($("btnReopen"), hist ? "Edit Code" : "Reopen Code");
   $("btnDelete").hidden = !hist;
-  $("btnBack").hidden = !hist;
+  $("sumNav").hidden = !hist;
+  if (s.start !== null && s.end !== null) {
+    const d = Math.max(60000, s.end - s.start);
+    drawStrip($("sumStrip"), stripModel(code.events, s.end, s.start - d * 0.04, s.start + d * 1.04, false));
+  }
 }
 
 /* ---------- logging ---------- */
 function lineOf(code, id) { return lines(code.events).find(l => l.id === id) || null; }
 
+// A short confirmation at the top of the panel, with Undo for a few seconds.
 function say(l, undo) {
-  const isLine = typeof l !== "string";
-  setText($("loggedText"), isLine ? l.label : l);
-  setText($("loggedTime"), isLine ? l.clock : "");
+  setText($("loggedText"), typeof l === "string" ? l : l.label);
   $("btnUndo").hidden = !undo;
-  const box = $("last");
-  box.classList.remove("flash");
-  void box.offsetWidth;
-  box.classList.add("flash");
+  const t = $("toast");
+  t.hidden = true;
+  void t.offsetWidth;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, undo ? 8000 : 4000);
 }
 
 // Each entry is stamped here, at the tap, to the whole second.
@@ -546,9 +1091,9 @@ function add(type, text) {
   c.events.push(ev);
   save();
   lastId = ev.id;
-  say(lineOf(c, ev.id), type !== "start");
+  if (type !== "start") say(lineOf(c, ev.id), true);
   renderTimeline();
-  renderTimers();
+  renderTimers(true);
   return ev;
 }
 
@@ -563,7 +1108,8 @@ function removeEvent(id) {
 }
 
 /* ---------- sheets ---------- */
-// cfg: title, build(body), large, still, cancel (null hides it), action {label, run}, focus, select, onClose
+// cfg: title, kind [icon, family], build(body), large, still, cancel (null hides the close button),
+// action {label, run}, focus, select, onClose
 function openSheet(cfg) {
   const sc = $("scrim");
   if (sc.hidden) back = document.activeElement;
@@ -571,9 +1117,10 @@ function openSheet(cfg) {
   sheetClosed = cfg.onClose || null;
   sheetRun = cfg.action ? cfg.action.run : null;
   setText($("sheetTitle"), cfg.title);
-  const cancel = $("sheetCancel"), action = $("sheetAction");
+  const icon = $("sheetIcon"), cancel = $("sheetCancel"), action = $("sheetAction");
+  icon.hidden = !cfg.kind;
+  if (cfg.kind) { icon.className = "sicon " + cfg.kind[1]; icon.innerHTML = ICONS[cfg.kind[0]]; }
   cancel.hidden = cfg.cancel === null;
-  setText(cancel, cfg.cancel || "Cancel");
   action.hidden = !cfg.action;
   action.disabled = false;
   if (cfg.action) setText(action, cfg.action.label);
@@ -617,11 +1164,26 @@ function rows(b, header, items) {
   }
   b.appendChild(g);
 }
+// A grid of large choices in the color of their kind. items: {text, detail, art, run}
+function picks(b, header, items, cols, family) {
+  if (header) b.appendChild(el("p", "ghead", header));
+  const g = el("div", "picks c" + cols + (family ? " fam " + family : ""));
+  for (const it of items) {
+    const k = el("button", "pick");
+    k.type = "button";
+    if (it.art) { const a = el("span", "pa"); a.innerHTML = it.art; k.appendChild(a); } else k.classList.add("bare");
+    k.appendChild(el("span", null, it.text));
+    if (it.detail) k.appendChild(el("span", "pd", it.detail));
+    k.addEventListener("click", it.run);
+    g.appendChild(k);
+  }
+  b.appendChild(g);
+}
 const choices = (list, fn) => list.map(t => ({ text: t, run: () => fn(t) }));
-const other = (title, placeholder, fn, extra) => ({ text: "Other…", tone: "tint",
+const other = (title, placeholder, fn, extra) => ({ text: "Other…",
   run: () => ask(Object.assign({ title: title, placeholder: placeholder, onSubmit: fn }, extra || {})) });
 
-// A typed entry: one field, Cancel on the left, the action on the right.
+// A typed entry: one field, with the action at the top right.
 function ask(cfg) {
   let inp = null;
   const sync = () => { $("sheetAction").disabled = !inp.value.trim(); };
@@ -632,7 +1194,7 @@ function ask(cfg) {
     if (!v) { inp.classList.add("bad"); inp.focus(); return; }
     cfg.onSubmit(v);
   };
-  openSheet({ title: cfg.title, large: true, still: true, focus: "#inValue", action: { label: cfg.action || "Log", run: submit },
+  openSheet({ title: cfg.title, kind: cfg.kind, large: true, still: !$("scrim").hidden, focus: "#inValue", action: { label: cfg.action || "Log", run: submit },
     build(b) {
       const form = el("form", "group field");
       form.noValidate = true;
@@ -657,9 +1219,38 @@ function ask(cfg) {
 
 function confirmSheet(cfg) {
   openSheet({ title: cfg.title, cancel: null, build(b) {
-    if (cfg.message) b.appendChild(el("p", "gfoot center", cfg.message));
+    if (cfg.message) b.appendChild(el("p", "gfoot", cfg.message));
     rows(b, null, [{ text: cfg.action, tone: "red center", run: () => { closeSheet(); cfg.run(); } }]);
-    rows(b, null, [{ text: "Cancel", tone: "tint center strong", run: closeSheet }]);
+    rows(b, null, [{ text: "Cancel", tone: "center strong", run: closeSheet }]);
+  } });
+}
+
+// A checklist sheet. A tap logs a row and a second tap takes that entry back. Rows change in
+// place, so the sheet keeps its scroll position and focus. It stays open until Done.
+function checklist(title, kind, prefix, groups, since) {
+  const entry = t => store.current.events.filter(e => e.t >= since && e.text === prefix + t).pop() || null;
+  openSheet({ title: title, kind: kind, cancel: null, action: { label: "Done", run: closeSheet }, build(b) {
+    for (const g of groups) {
+      if (g[0]) b.appendChild(el("p", "ghead", g[0]));
+      const box = el("div", "group");
+      for (const t of g[1]) {
+        const row = el("button", "row");
+        row.type = "button";
+        row.appendChild(el("span", "rtitle", t));
+        const mark = row.appendChild(el("span", "rdetail"));
+        const show = () => { const on = !!entry(t); setText(mark, on ? "Logged" : ""); row.setAttribute("aria-pressed", String(on)); };
+        row.addEventListener("click", () => {
+          if (!tap("list:" + t)) return;
+          const ev = entry(t);
+          if (!ev) add("obs", prefix + t);
+          else if (removeEvent(ev.id)) { if (lastId === ev.id) { lastId = null; $("toast").hidden = true; } refresh(); }
+          show();
+        });
+        show();
+        box.appendChild(row);
+      }
+      b.appendChild(box);
+    }
   } });
 }
 
@@ -668,76 +1259,105 @@ const joules = v => (/^\d{1,3}$/.test(v) && Number(v) > 0 ? Number(v) : null);
 
 const acts = {
   rhythm() {
+    const kind = KIND.rhythm;
     const pick = v => { add("rhythm", v); closeSheet(); };
-    openSheet({ title: "Rhythm Check", build(b) {
-      rows(b, "Shockable", choices(["VF", "Pulseless VT"], pick));
-      rows(b, "Not shockable", choices(["PEA", "Asystole"], pick));
-      rows(b, null, [other("Other Rhythm", "Rhythm", pick)]);
+    const tile = t => ({ text: t, art: wave(WAVES[t]), run: () => pick(t) });
+    openSheet({ title: "Rhythm Check", kind: kind, build(b) {
+      picks(b, "Shockable", ["VF", "Pulseless VT"].map(tile), 2, kind[1]);
+      picks(b, "Not shockable", ["PEA", "Asystole"].map(tile), 2, kind[1]);
+      rows(b, null, [other("Other Rhythm", "Rhythm", pick, { kind: kind })]);
     } });
   },
   shock() {
+    const kind = KIND.shock;
     const pick = j => { store.lastEnergy = j; add("shock", j + " J"); closeSheet(); };
-    openSheet({ title: "Shock Delivered", build(b) {
-      rows(b, "Energy", [120, 150, 200, 300, 360].map(j => ({ text: j + " J", detail: j === store.lastEnergy ? "Last used" : "", run: () => pick(j) })));
-      rows(b, null, [other("Other Energy", "Energy", pick, { unit: "J", numeric: true, check: joules })]);
+    openSheet({ title: "Shock Delivered", kind: kind, build(b) {
+      picks(b, "Energy", [120, 150, 200, 300, 360].map(j => ({ text: j + " J", detail: j === store.lastEnergy ? "Last used" : "", run: () => pick(j) })), 3, kind[1]);
+      rows(b, null, [other("Other Energy", "Energy", pick, { kind: kind, unit: "J", numeric: true, check: joules })]);
     } });
   },
   epi() { if (tap("epi")) add("epi", "Epinephrine 1 mg"); },
+  // The cue says "Amiodarone or lidocaine", so both are in the sheet its key opens.
   amio() {
-    const pick = d => { add("med", "Amiodarone " + d); closeSheet(); };
-    openSheet({ title: "Amiodarone", build(b) {
-      rows(b, "Dose", choices(["300 mg", "150 mg"], pick));
-      rows(b, null, [other("Amiodarone Dose", "Dose", v => pick(v + " mg"), { unit: "mg", numeric: true, check: amount })]);
+    const kind = CUEICON.amio;
+    const log = v => { add("med", v); closeSheet(); };
+    const typed = name => () => ask({ title: name, kind: kind, placeholder: "Dose", unit: "mg", numeric: true, check: amount, onSubmit: v => log(name + " " + v + " mg") });
+    openSheet({ title: "Antiarrhythmic", kind: kind, build(b) {
+      picks(b, "Amiodarone", choices(["300 mg", "150 mg"], d => log("Amiodarone " + d)), 2, kind[1]);
+      rows(b, null, [{ text: "Other amiodarone dose…", run: typed("Amiodarone") }]);
+      rows(b, "Lidocaine", [{ text: "Enter dose…", run: typed("Lidocaine") }]);
     } });
   },
   cpr() {
     if (!tap("cpr")) return;
     const s = derive(store.current.events, sec(Date.now()));
     if (s.cprOn) add("cpr_off", "CPR paused");
-    else add("cpr_on", s.rosc !== null ? "CPR restarted after ROSC" : "CPR resumed");
+    else add("cpr_on", s.afterRosc ? "CPR restarted after ROSC" : "CPR resumed");
   },
   rosc() {
     if (!tap("rosc")) return;
-    if (derive(store.current.events, sec(Date.now())).rosc === null) add("rosc", "ROSC");
+    const c = store.current;
+    if (derive(c.events, sec(Date.now())).rosc === null) { add("rosc", "ROSC"); return; }
+    // ROSC is already logged: a second tap asks before it takes the entry back.
+    const last = ordered(c.events).filter(e => e.type === "rosc").pop();
+    confirmSheet({ title: "Remove the ROSC entry?", message: "Use this only if ROSC was logged by mistake. If the patient has re-arrested, close this and tap Restart CPR.", action: "Remove ROSC",
+      run() {
+        if (!last || !removeEvent(last.id)) return;
+        if (lastId === last.id) lastId = null;
+        say("Removed: ROSC", false);
+        refresh();
+      } });
   },
   meds() {
+    const kind = KIND.med;
     const log = v => { add("med", v); closeSheet(); };
-    const dose = (name, hint) => ({ text: name + "…", run: () => ask({ title: name, placeholder: hint, onSubmit: v => log(name + " " + v) }) });
-    openSheet({ title: "Other Meds", build(b) {
+    const dose = (name, hint) => ({ text: name + "…", run: () => ask({ title: name, kind: kind, placeholder: hint, onSubmit: v => log(name + " " + v) }) });
+    openSheet({ title: "Other Meds", kind: kind, build(b) {
       rows(b, null, choices(["Sodium bicarbonate 50 mEq", "Calcium chloride 1 g", "Magnesium sulfate 2 g", "Dextrose 50%, 25 g", "Atropine 1 mg"], log));
-      rows(b, "Add the amount", [dose("Lidocaine", "Dose"), dose("Naloxone", "Dose"), dose("Fluid bolus", "Volume")]);
-      rows(b, null, [other("Other Medication", "Name and dose", log)]);
+      rows(b, "Add the amount", [dose("Naloxone", "Dose"), dose("Fluid bolus", "Volume")]);
+      rows(b, null, [other("Other Medication", "Name and dose", log, { kind: kind })]);
     } });
   },
   airway() {
+    const kind = KIND.airway;
     const log = v => { add("airway", v); closeSheet(); };
-    openSheet({ title: "Airway", build(b) {
+    openSheet({ title: "Airway", kind: kind, build(b) {
       rows(b, null, choices(["Bag-mask ventilation", "Oral airway placed", "Supraglottic airway placed", "Intubated", "Tube position confirmed by capnography"], log));
-      rows(b, null, [other("Airway Note", "Note", log)]);
+      rows(b, null, [other("Airway Note", "Note", log, { kind: kind })]);
     } });
   },
   access() {
+    const kind = KIND.access;
     const log = v => { add("access", v); closeSheet(); };
-    openSheet({ title: "IV/IO Access", build(b) {
+    openSheet({ title: "IV/IO Access", kind: kind, build(b) {
       rows(b, null, choices(["Peripheral IV placed", "IO access placed", "Central line placed"], log));
-      rows(b, null, [other("Access Note", "Site or note", log)]);
+      rows(b, null, [other("Access Note", "Site or note", log, { kind: kind })]);
     } });
   },
-  checks() {
+  pulse() {
     const log = v => { add("obs", v); closeSheet(); };
-    openSheet({ title: "Pulse, ETCO2", build(b) {
-      rows(b, "Pulse check", [{ text: "No pulse", run: () => log("Pulse check: no pulse") }, { text: "Pulse present", run: () => log("Pulse check: pulse present") }]);
-      rows(b, null, [{ text: "ETCO2…", run: () => ask({ title: "ETCO2", placeholder: "Value", unit: "mmHg", numeric: true, check: amount, onSubmit: v => log("ETCO2 " + v + " mmHg") }) }]);
-      rows(b, null, choices(["Blood gas or labs sent", "Bedside ultrasound done"], log));
+    openSheet({ title: "Pulse Check", kind: PULSE, build(b) {
+      picks(b, null, [{ text: "No pulse", run: () => log("Pulse check: no pulse") }, { text: "Pulse present", run: () => log("Pulse check: pulse present") }], 2);
+      rows(b, "Other checks", choices(["Blood gas or labs sent", "Bedside ultrasound done"], log));
     } });
+  },
+  etco2() {
+    ask({ title: "ETCO2", kind: KIND.obs, placeholder: "Value", unit: "mmHg", numeric: true, check: amount, onSubmit: v => { add("obs", "ETCO2 " + v + " mmHg"); closeSheet(); } });
+  },
+  // Reversible causes during the arrest, the post-arrest steps after ROSC.
+  list() {
+    const s = derive(store.current.events, sec(Date.now()));
+    if (s.rosc !== null) checklist("Post-Arrest Care", KIND.rosc, "Post-arrest: ", POST, s.rosc);
+    else checklist("Reversible Causes", LIST, "Considered: ", CAUSES, 0);
   },
   note() {
-    ask({ title: "Note", area: true, max: 240, placeholder: "No names or record numbers", onSubmit: v => { add("note", v); closeSheet(); } });
+    ask({ title: "Note", kind: KIND.note, area: true, max: 240, placeholder: "No names or record numbers", onSubmit: v => { add("note", v); closeSheet(); } });
   },
   end() {
+    const kind = KIND.end;
     const done = v => { add("end", v); closeSheet(); setView("summary"); };
-    openSheet({ title: "End Code", build(b) {
-      rows(b, "Outcome", choices(["ROSC sustained, post-arrest care", "Resuscitation stopped, time of death called", "Transferred for further care"], done).concat([other("Other Outcome", "Outcome", done)]));
+    openSheet({ title: "End Code", kind: kind, build(b) {
+      rows(b, "Outcome", choices(["ROSC sustained, post-arrest care", "Resuscitation stopped, time of death called", "Transferred for further care"], done).concat([other("Other Outcome", "Outcome", done, { kind: kind })]));
       rows(b, null, [{ text: "Discard This Log", tone: "red", run: () => confirmSheet({ title: "Discard this log?", message: "Nothing from this code will be saved.", action: "Discard Log",
         run() { store.current = null; lastId = null; save(); setView("idle"); } }) }]);
     } });
@@ -750,7 +1370,7 @@ function openEdit(id) {
   const ev = c.events.find(e => e.id === id);
   if (!ev) return;
   let inp = null;
-  openSheet({ title: "Edit Entry", large: true, cancel: null, action: { label: "Done", run: closeSheet },
+  openSheet({ title: "Edit Entry", kind: kindOf(ev.type, ev.text), large: true, cancel: null, action: { label: "Done", run: closeSheet },
     onClose() {
       const v = inp.value.replace(/\s+/g, " ").trim();
       if (v && v !== ev.text && c.events.includes(ev)) { ev.text = v; save(); }
@@ -779,7 +1399,9 @@ function openEdit(id) {
       const show = () => { const l = lineOf(c, id); setText(tl, l.clock); setText(td, l.off + (l.adj ? ", adjusted" : "")); };
       show();
       const steps = el("div", "steps");
-      for (const p of [["−1 min", -60000], ["−10 s", -10000], ["+10 s", 10000], ["+1 min", 60000]]) {
+      const stepList = [["−1 min", -60000], ["−10 s", -10000], ["+10 s", 10000], ["+1 min", 60000]];
+      if (ev.type === "start") stepList.unshift(["−5 min", -300000]);   // a recorder who arrives late can backdate quickly
+      for (const p of stepList) {
         const k = el("button", "step", p[0]);
         k.type = "button";
         k.addEventListener("click", () => {
@@ -796,7 +1418,7 @@ function openEdit(id) {
         rows(b, null, [{ text: "Delete Entry", tone: "red", run: () => confirmSheet({ title: "Delete this entry?", action: "Delete Entry",
           run() {
             const gone = removeEvent(id);
-            if (lastId === id) { lastId = null; $("btnUndo").hidden = true; }
+            if (lastId === id) { lastId = null; $("toast").hidden = true; }
             if (gone && gone.type === "end") { setView("live"); say("Code reopened", false); }
             else refresh();
           } }) }]);
@@ -847,10 +1469,12 @@ function releaseWake() {
 
 /* ---------- wiring ---------- */
 function tick() {
-  setText($("clock"), clock(Date.now()));
-  if (view === "live") renderTimers();
+  const t = clock(Date.now());
+  for (const w of walls) setText(w, t);
+  if (view === "live") renderTimers(false);
 }
 
+for (const n of document.querySelectorAll("[data-icon]")) n.innerHTML = ICONS[n.dataset.icon];
 // iOS shows pressed states only when a touch listener exists.
 document.addEventListener("touchstart", () => {}, { passive: true });
 
@@ -874,10 +1498,27 @@ $("btnUndo").addEventListener("click", () => {
   say("Removed: " + l.label, false);
   refresh();
 });
+$("toast").addEventListener("click", e => {
+  if (e.target.closest("#btnUndo")) return;
+  $("toast").hidden = true;
+  clearTimeout(toastTimer);
+});
 $("btnStarted").addEventListener("click", () => {
   const st = store.current && store.current.events.find(e => e.type === "start");
   if (st) openEdit(st.id);
 });
+$("cuesOn").addEventListener("change", e => { store.cues = e.currentTarget.checked; save(); });
+$("themeSeg").addEventListener("click", e => {
+  const b = e.target.closest("[data-theme-opt]");
+  if (!b) return;
+  store.theme = b.dataset.themeOpt;
+  applyTheme(store.theme);
+  save();
+});
+if ("MutationObserver" in window) {
+  themeWatch = new MutationObserver(() => { hostTheme = root.dataset.theme || ""; applyTheme(store.theme); });
+  themeWatch.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+}
 for (const id of ["timeline", "sumTimeline"]) {
   $(id).addEventListener("click", e => {
     const r = e.target.closest("[data-id]");
@@ -890,6 +1531,15 @@ $("btnCopy").addEventListener("click", e => {
   if (code) copyRecord(code, e.currentTarget);
 });
 $("btnReopen").addEventListener("click", () => {
+  if (viewing >= 0) {
+    // A saved code goes back to the Code Ended screen, where every entry can be changed.
+    if (store.current || !store.history[viewing]) return;
+    store.current = store.history.splice(viewing, 1)[0];
+    viewing = -1;
+    save();
+    setView("summary");
+    return;
+  }
   const c = store.current;
   if (!c) return;
   c.events = c.events.filter(e => e.type !== "end");
@@ -900,6 +1550,7 @@ $("btnReopen").addEventListener("click", () => {
 $("btnClose").addEventListener("click", () => {
   if (viewing < 0 && store.current) {
     store.history.unshift(store.current);
+    store.history.sort((a, b) => (derive(b.events, 0).start || 0) - (derive(a.events, 0).start || 0));   // newest code first, also after an edit
     store.history = store.history.slice(0, MAX_HISTORY);
     store.current = null;
     save();
@@ -920,6 +1571,12 @@ $("histList").addEventListener("click", e => {
   viewing = Number(r.dataset.i);
   setView("summary");
 });
+// When the panel scrolls out of sight, a small capsule keeps the three clocks on screen.
+$("mini").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(es => { panelOut = !es[es.length - 1].isIntersecting; syncMini(); }).observe($("panel"));
+}
+window.addEventListener("resize", () => { capW = {}; if (view === "live") renderTimers(true); else if (view === "summary") renderSummary(); });
 $("sheetCancel").addEventListener("click", closeSheet);
 $("sheetAction").addEventListener("click", () => { if (sheetRun) sheetRun(); });
 $("scrim").addEventListener("click", e => { if (e.target === e.currentTarget) closeSheet(); });
@@ -944,10 +1601,11 @@ function boot(data) {
   if (saved) store = saved;
   else if (data && data.store) store = clean(data.store);
   save();
+  $("cuesOn").checked = store.cues;
+  applyTheme(store.theme);
   viewing = -1;
   const c = store.current;
   setView(c ? (derive(c.events, 0).end !== null ? "summary" : "live") : "idle");
-  if (view === "live") { const L = lines(c.events); say(L[L.length - 1], false); }
   tick();
   setInterval(tick, 250);
 }
@@ -959,9 +1617,20 @@ else boot(window.claude?.hot?.data ?? {});
 })();
 </script>
 <script>
-// Offline support for the hosted site. sw.js keeps a copy of the app on this device.
+// Additions for the hosted site only: the browser's bar color, and offline support.
 (() => {
   "use strict";
+  // The bar color follows the Appearance switch, which sets data-theme on the root.
+  const bars = Array.from(document.querySelectorAll('meta[name="theme-color"]'));
+  const own = bars.map(m => m.content);
+  const paint = () => {
+    const forced = document.documentElement.dataset.theme;
+    bars.forEach((m, i) => { m.content = forced === "dark" ? "#000000" : forced === "light" ? "#F2F2F7" : own[i]; });
+  };
+  paint();
+  if ("MutationObserver" in window) new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // sw.js keeps a copy of the app on this device.
   if (!("serviceWorker" in navigator)) return;
   const ready = () => {
     const idle = document.getElementById("idle");
@@ -970,8 +1639,8 @@ else boot(window.claude?.hot?.data ?? {});
     p.className = "foot";
     p.id = "offlineNote";
     p.textContent = "Ready to use offline.";
-    const first = idle.querySelector(".foot");
-    if (first) first.after(p); else idle.appendChild(p);
+    const anchor = idle.querySelector(".panel") || idle.querySelector(".foot");
+    if (anchor) anchor.after(p); else idle.appendChild(p);
   };
   navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(ready).catch(() => {});
   // Asks the browser to keep saved codes even when the device runs low on space.
