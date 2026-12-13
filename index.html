@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Recorder</title>
+<meta name="description" content="A phone-sized recorder for the events of an adult cardiac arrest code. Large buttons time-stamp rhythm checks, shocks, epinephrine and other steps while timers show the 2 minute CPR cycle and the time since the last dose and shock. It ends with a plain-text timeline to copy. Also called a code log, code blue timer or resuscitation recorder.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Code Recorder">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>html{overscroll-behavior-y:contain}</style>
+<style>
+:root{ /* layout: unboxed clock and readouts on a plain screen, filled keys sized by how often they are used, hairline lists below */
+  color-scheme:light;--bg:#FFFFFF;--grouped:#F2F2F7;--cell:#FFFFFF;--sheet:#F2F2F7;--sheetcell:#FFFFFF;--label:#000000;--label2:rgba(60,60,67,.75);--sep:rgba(60,60,67,.24);--fill:rgba(120,120,128,.16);--press:rgba(120,120,128,.24);--tint:#007AFF;--red:#D70015;--orange:#B25000;--green:#1F7A35;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--body:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#000000;--grouped:#000000;--cell:#1C1C1E;--sheet:#1C1C1E;--sheetcell:#2C2C2E;--label:#FFFFFF;--label2:rgba(235,235,245,.62);--sep:rgba(84,84,88,.65);--fill:rgba(120,120,128,.32);--press:rgba(120,120,128,.44);--tint:#0A84FF;--red:#FF453A;--orange:#FF9F0A;--green:#30D158}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#000000;--grouped:#000000;--cell:#1C1C1E;--sheet:#1C1C1E;--sheetcell:#2C2C2E;--label:#FFFFFF;--label2:rgba(235,235,245,.62);--sep:rgba(84,84,88,.65);--fill:rgba(120,120,128,.32);--press:rgba(120,120,128,.44);--tint:#0A84FF;--red:#FF453A;--orange:#FF9F0A;--green:#30D158}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--grouped);color:var(--label);font-family:var(--body);font-size:17px;line-height:1.3;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;touch-action:manipulation}
+button,input,textarea{margin:0;font:inherit;color:inherit}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
+[hidden]:not(claude-share){display:none!important}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-view="idle">
+<div class="app">
+
+<style>
+body[data-view="live"]{background:var(--bg)}
+.app{max-width:520px;margin:0 auto;padding:0 16px 40px}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px}
+.clock{margin-left:auto;font-size:15px;color:var(--label2)}
+.plain{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;font-size:17px;color:var(--tint)}
+.plain:active{opacity:.4}
+.plain.strong{font-weight:600}
+.plain.red{color:var(--red)}
+.plain.wide{display:flex;justify-content:center;width:100%;margin-top:8px}
+.plain[disabled]{opacity:.35}
+.foot{margin:10px 0 0;font-size:13px;line-height:1.38;color:var(--label2)}
+.foot.warn{color:var(--orange)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.chev{display:flex;flex:none;color:var(--label2);opacity:.55}
+</style>
+<header class="nav">
+  <button class="plain" id="btnBack" type="button" hidden><svg viewBox="0 0 8 14" width="9" height="16" aria-hidden="true"><path d="M6.5 1.5 1 7l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>
+  <button class="plain num" id="btnStarted" type="button" hidden></button>
+  <span class="num clock" id="clock"></span>
+</header>
+<p class="foot warn" id="storeWarn" hidden>This browser is not saving the log. Copy the record before you close the page.</p>
+
+<style>
+.title{margin:2px 0 16px;font-family:var(--display);font-size:34px;line-height:1.2;font-weight:700}
+.start{display:block;width:100%;min-height:64px;border:0;border-radius:16px;background:var(--tint);font-size:20px;font-weight:600;color:#fff}
+.start:active{opacity:.6}
+.h2{margin:32px 0 10px;font-family:var(--display);font-size:20px;line-height:1.25;font-weight:700}
+.group{overflow:hidden;border-radius:12px;background:var(--cell)}
+.row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:9px 16px;border:0;background:none;font-size:17px;line-height:1.3;text-align:left;color:var(--label)}
+.row + .row::before{content:"";position:absolute;top:0;right:0;left:16px;height:1px;background:var(--sep)}
+button.row:active{background:var(--press)}
+.rdetail{flex:none;max-width:62%;text-align:right;color:var(--label2)}
+.evmain{display:flex;flex:1;flex-direction:column;gap:1px;min-width:0}
+.evx{overflow-wrap:anywhere}
+.evsub{font-size:15px;color:var(--label2)}
+</style>
+<section id="idle">
+  <h1 class="title">Code Recorder</h1>
+  <button class="start" id="btnStart" type="button">Start Code</button>
+  <p class="foot">A personal aid, not the legal code record. Leave out patient identifiers. Codes are saved on this phone only.</p>
+  <div id="past" hidden>
+    <h2 class="h2">Past Codes</h2>
+    <div class="group" id="histList"></div>
+  </div>
+</section>
+
+<style>
+.strip{position:sticky;top:0;z-index:5;margin:0 -16px;padding:0 16px 10px;background:var(--bg)}
+.big{display:block;font-family:var(--display);font-size:clamp(64px,20vw,84px);line-height:1.05;font-weight:300;text-align:center}
+.reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px}
+.read{display:flex;flex-direction:column;align-items:center;min-height:90px;padding:0 4px;text-align:center}
+.read + .read{border-left:1px solid var(--sep)}
+.read .cap{font-size:13px;line-height:1.3;color:var(--label2)}
+.read .val{font-family:var(--display);font-size:30px;line-height:1.2;font-weight:500}
+.read .sub{font-size:15px;line-height:1.25;color:var(--label2)}
+.read .flag{font-size:13px;line-height:1.3;font-weight:600}
+.read[data-tone="warn"] .val,.read[data-tone="warn"] .flag{color:var(--orange)}
+.read[data-tone="crit"] .val,.read[data-tone="crit"] .flag{color:var(--red)}
+.read[data-tone="ok"] .val,.read[data-tone="ok"] .flag{color:var(--green)}
+.last{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--sep);font-size:15px;line-height:1.3}
+.last .what{flex:1;min-width:0;overflow-wrap:anywhere}
+.last .when{color:var(--label2)}
+.last.flash .what{animation:note 1s ease-out}
+@keyframes note{from{color:var(--tint)}}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:4px}
+.key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;grid-column:span 3;min-height:72px;padding:6px 8px;border:0;border-radius:14px;background:var(--fill);font-size:20px;line-height:1.2;font-weight:600;text-align:center;color:var(--label)}
+.key:active{opacity:.55}
+.key[disabled]{opacity:.35}
+.key.pri{background:var(--tint);color:#fff}
+.key small{font-size:13px;font-weight:400;opacity:.9}
+.key.sm{grid-column:span 2;min-height:52px;font-size:15px;font-weight:500}
+.key.end{min-height:52px;font-size:17px}
+.key.go{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.key.stop{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.listhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 2px}
+.listhead .h2{margin:0}
+.timeline{list-style:none;margin:0;padding:0}
+.evrow{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 0;border:0;background:none;font-size:17px;line-height:1.3;text-align:left;color:var(--label)}
+.ev + .ev .evrow{border-top:1px solid var(--sep)}
+button.evrow:active{opacity:.5}
+.evt{flex:none;font-size:15px;color:var(--label2)}
+</style>
+<section id="live" aria-label="Code in progress" hidden>
+  <div class="strip">
+    <span class="num big" id="tElapsed" role="timer" aria-label="Code time"></span>
+    <div class="reads">
+      <div class="read" id="readCpr" data-tone=""><span class="cap" id="cprLabel">CPR cycle</span><span class="num val" id="cprTime"></span><span class="sub" id="cprFoot"></span><span class="flag" id="cprFlag"></span></div>
+      <div class="read" id="readEpi" data-tone=""><span class="cap">Since epi</span><span class="num val" id="epiTime"></span><span class="sub" id="epiFoot"></span><span class="flag" id="epiFlag"></span></div>
+      <div class="read" id="readShock" data-tone=""><span class="cap">Since shock</span><span class="num val" id="shockTime"></span><span class="sub" id="shockFoot"></span></div>
+    </div>
+  </div>
+  <div class="last" id="last" role="status"><span class="what" id="loggedText"></span><span class="num when" id="loggedTime"></span><button class="plain" id="btnUndo" type="button" hidden>Undo</button></div>
+  <div class="keys" id="keys">
+    <button class="key pri" type="button" data-act="rhythm">Rhythm Check</button>
+    <button class="key pri" type="button" data-act="shock">Shock</button>
+    <button class="key pri" type="button" data-act="epi">Epinephrine<small>1 mg</small></button>
+    <button class="key" type="button" data-act="cpr" id="keyCpr">Pause CPR</button>
+    <button class="key sm" type="button" data-act="amio">Amiodarone</button>
+    <button class="key sm" type="button" data-act="meds">Other Meds</button>
+    <button class="key sm" type="button" data-act="airway">Airway</button>
+    <button class="key sm" type="button" data-act="access">IV/IO Access</button>
+    <button class="key sm" type="button" data-act="checks">Pulse, ETCO2</button>
+    <button class="key sm" type="button" data-act="note">Note</button>
+    <button class="key end go" type="button" data-act="rosc" id="keyRosc">ROSC</button>
+    <button class="key end stop" type="button" data-act="end">End Code</button>
+  </div>
+  <div class="listhead"><h2 class="h2">Timeline</h2><button class="plain" id="btnCopyLive" type="button">Copy</button></div>
+  <ol class="timeline" id="timeline"></ol>
+</section>
+
+<style>
+.lede{margin:-10px 0 16px;font-size:17px;line-height:1.3;color:var(--label2)}
+.btn{display:block;width:100%;min-height:50px;margin-top:10px;border:0;border-radius:14px;background:var(--fill);font-size:17px;font-weight:600;color:var(--tint)}
+.btn:active{opacity:.6}
+.btn.filled{margin-top:16px;background:var(--tint);color:#fff}
+.group .ev{padding-left:16px}
+.group .evrow{padding-right:16px}
+</style>
+<section id="summary" hidden>
+  <h1 class="title" id="sumTitle"></h1>
+  <p class="lede" id="sumOutcome"></p>
+  <div class="group" id="sumFacts"></div>
+  <button class="btn filled" id="btnCopy" type="button">Copy Record</button>
+  <button class="btn" id="btnClose" type="button">Save and Close</button>
+  <button class="plain wide" id="btnReopen" type="button">Reopen Code</button>
+  <p class="foot">The copied text has clock times only, with no date.</p>
+  <h2 class="h2">Timeline</h2>
+  <div class="group"><ol class="timeline" id="sumTimeline"></ol></div>
+  <button class="plain wide red" id="btnDelete" type="button" hidden>Delete Code</button>
+</section>
+
+</div>
+
+<style>
+html.locked{overflow:hidden}
+.scrim{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.4);animation:fade .2s ease-out}
+.sheet{width:100%;max-width:520px;max-height:calc(100% - 28px);overflow-y:auto;padding:6px 16px 28px;border-radius:14px 14px 0 0;background:var(--sheet);outline:0;animation:up .34s cubic-bezier(.32,.72,0,1)}
+.sheet.large{height:calc(100% - 28px)}
+.sheet.still{animation:none}
+@keyframes up{from{transform:translateY(100%)}}
+@keyframes fade{from{opacity:0}}
+.grab{width:36px;height:5px;margin:0 auto 2px;border-radius:3px;background:var(--label2);opacity:.45}
+.shead{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-height:44px}
+.shead h2{grid-column:2;grid-row:1;margin:0;font-size:17px;line-height:1.3;font-weight:600;text-align:center}
+.shead #sheetCancel{grid-column:1;grid-row:1;justify-self:start}
+.shead #sheetAction{grid-column:3;grid-row:1;justify-self:end}
+.sheet .group{margin-top:18px;background:var(--sheetcell)}
+#sheetBody > .group:first-child{margin-top:10px}
+.ghead{margin:18px 16px 6px;font-size:13px;line-height:1.3;color:var(--label2)}
+.ghead + .group,.gfoot + .group{margin-top:0}
+.gfoot{margin:8px 16px 10px;font-size:13px;line-height:1.38;color:var(--label2)}
+.gfoot.center{text-align:center}
+.row.tint{color:var(--tint)}
+.row.red{color:var(--red)}
+.row.center{justify-content:center;text-align:center}
+.row.strong{font-weight:600}
+.field{display:flex;align-items:center;gap:8px;padding:0 16px}
+.inp{flex:1;min-width:0;min-height:52px;padding:14px 0;border:0;background:none;font-size:17px;line-height:1.3}
+.inp:focus-visible{outline:0}
+textarea.inp{min-height:120px;resize:none}
+.inp.bad,.inp.bad::placeholder{color:var(--red)}
+.unit{flex:none;color:var(--label2)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:2px 16px 14px}
+.step{min-height:44px;border:0;border-radius:10px;background:var(--fill);font-size:15px;font-weight:500;color:var(--tint)}
+.step:active{opacity:.5}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:16px;white-space:pre;overflow:auto}
+</style>
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="shead">
+      <button class="plain" id="sheetCancel" type="button">Cancel</button>
+      <h2 id="sheetTitle"></h2>
+      <button class="plain strong" id="sheetAction" type="button" hidden></button>
+    </div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/*<logic>*/
+// Everything in this block is plain arithmetic on the event list. No screen code.
+const CYCLE_MS = 120000;     // CPR between rhythm checks: 2 min
+const EPI_MIN_MS = 180000;   // epinephrine interval: 3 to 5 min
+const EPI_MAX_MS = 300000;
+const HANDS_OFF_MS = 10000;  // a pause this long turns the readout red
+
+const pad = n => (n < 10 ? "0" : "") + n;
+const sec = t => Math.floor(t / 1000) * 1000;
+
+function clock(t) {
+  const d = new Date(t);
+  return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+}
+
+// m:ss, or mm:ss when two is set. Hours appear past 59:59.
+function fmt(ms, two) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  if (h) return h + ":" + pad(m) + ":" + pad(r);
+  return (two ? pad(m) : m) + ":" + pad(r);
+}
+
+const ordered = events => events.slice().sort((a, b) => a.t - b.t || a.seq - b.seq);
+
+// The whole state of a code is worked out from its events, so fixing or
+// deleting an entry corrects every timer and count.
+function derive(events, now) {
+  const s = {
+    start: null, end: null, endText: "", cprOn: false, cycleStart: null, offSince: null,
+    rosc: null, roscTimes: [], epiN: 0, epiLast: null, shockN: 0, shockLast: null,
+    energies: [], firstRhythm: null, meds: []
+  };
+  const evs = ordered(events);
+  for (const e of evs) {
+    if (e.type === "start") {
+      if (s.start === null) { s.start = e.t; s.cprOn = true; s.cycleStart = e.t; }
+    } else if (e.type === "cpr_on") {
+      s.cprOn = true; s.cycleStart = e.t; s.offSince = null; s.rosc = null;
+    } else if (e.type === "cpr_off") {
+      if (s.cprOn) { s.cprOn = false; s.offSince = e.t; }
+    } else if (e.type === "rhythm") {
+      if (s.firstRhythm === null) s.firstRhythm = e.text;
+      if (s.cprOn) s.cycleStart = e.t;
+    } else if (e.type === "shock") {
+      s.shockN++; s.shockLast = e.t; s.energies.push(e.text);
+      if (s.cprOn) s.cycleStart = e.t;
+    } else if (e.type === "epi") {
+      s.epiN++; s.epiLast = e.t;
+    } else if (e.type === "med") {
+      s.meds.push(e.text);
+    } else if (e.type === "rosc") {
+      s.rosc = e.t; s.roscTimes.push(e.t); s.cprOn = false; s.offSince = null;
+    } else if (e.type === "end") {
+      s.end = e.t; s.endText = e.text; s.cprOn = false; s.offSince = null;
+    }
+  }
+  if (s.start === null && evs.length) s.start = evs[0].t;
+  const live = s.end === null;
+  s.elapsed = s.start === null ? 0 : Math.max(0, (live ? now : s.end) - s.start);
+  s.cycle = s.cprOn ? Math.max(0, now - s.cycleStart) : null;
+  s.cycleDue = s.cycle !== null && s.cycle >= CYCLE_MS;
+  s.handsOff = live && !s.cprOn && s.rosc === null && s.offSince !== null ? Math.max(0, now - s.offSince) : null;
+  s.sinceRosc = live && s.rosc !== null ? Math.max(0, now - s.rosc) : null;
+  s.sinceEpi = s.epiLast !== null ? Math.max(0, now - s.epiLast) : null;
+  s.sinceShock = s.shockLast !== null ? Math.max(0, now - s.shockLast) : null;
+  s.inArrest = live && s.rosc === null;
+  s.epiState = !s.inArrest || s.sinceEpi === null ? "" : s.sinceEpi >= EPI_MAX_MS ? "over" : s.sinceEpi >= EPI_MIN_MS ? "window" : "";
+  return s;
+}
+
+// One line per event, oldest first, with shocks and epinephrine doses numbered in order.
+function lines(events) {
+  const evs = ordered(events);
+  let start = null, nShock = 0, nEpi = 0;
+  for (const e of evs) if (e.type === "start") { start = e.t; break; }
+  if (start === null && evs.length) start = evs[0].t;
+  return evs.map(e => {
+    let label = e.text;
+    if (e.type === "shock") label = "Shock " + (++nShock) + ", " + e.text;
+    else if (e.type === "epi") label = e.text + " (dose " + (++nEpi) + ")";
+    else if (e.type === "rhythm") label = "Rhythm check: " + e.text;
+    else if (e.type === "end") label = "Code ended: " + e.text;
+    return { id: e.id, type: e.type, t: e.t, clock: clock(e.t), off: "+" + fmt(e.t - start, true), label: label, adj: !!e.adj };
+  });
+}
+
+function tally(list) {
+  const n = new Map();
+  for (const x of list) n.set(x, (n.get(x) || 0) + 1);
+  return Array.from(n).map(p => (p[1] > 1 ? p[0] + " x" + p[1] : p[0])).join("; ");
+}
+
+function recordText(events, now) {
+  const s = derive(events, now), out = [];
+  out.push("ACLS CODE RECORD");
+  out.push("Personal notes, not the legal record. Clock times only.");
+  out.push("");
+  out.push("Code started: " + clock(s.start));
+  for (const t of s.roscTimes) out.push("ROSC: " + clock(t) + " (+" + fmt(t - s.start, true) + ")");
+  if (s.end !== null) {
+    out.push("Code ended: " + clock(s.end) + " (" + s.endText + ")");
+    out.push("Duration: " + fmt(s.end - s.start, true));
+  } else {
+    out.push("Still running at " + clock(now) + " (+" + fmt(now - s.start, true) + ")");
+  }
+  out.push("First rhythm: " + (s.firstRhythm || "not recorded"));
+  out.push("Shocks: " + s.shockN + (s.shockN ? " (" + s.energies.join(", ") + ")" : ""));
+  out.push("Epinephrine doses: " + s.epiN);
+  if (s.meds.length) out.push("Other medications: " + tally(s.meds));
+  out.push("");
+  out.push("TIMELINE");
+  for (const l of lines(events)) out.push(l.clock + "  " + l.off + "  " + l.label + (l.adj ? " [time adjusted]" : ""));
+  return out.join("\n");
+}
+
+// Where an entry lands when its time is moved. The start stays first, the end
+// stays last, and nothing moves into the future.
+function nudged(events, id, delta, now) {
+  const ev = events.find(e => e.id === id);
+  if (!ev) return null;
+  const others = events.filter(e => e.id !== id);
+  let t = ev.t + delta;
+  if (ev.type === "start") {
+    for (const o of others) if (t > o.t) t = o.t;
+  } else {
+    const st = events.find(e => e.type === "start");
+    if (st && t < st.t) t = st.t;
+    if (ev.type === "end") {
+      for (const o of others) if (t < o.t) t = o.t;
+    } else {
+      const en = events.find(e => e.type === "end");
+      if (en && t > en.t) t = en.t;
+    }
+  }
+  if (t > sec(now)) t = sec(now);
+  return t;
+}
+/*</logic>*/
+
+const KEY = "acls-code-recorder.v1";
+const MAX_HISTORY = 20;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const CHEVRON = '<svg viewBox="0 0 8 14" width="8" height="14" aria-hidden="true"><path d="M1.5 1.5 7 7l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+let store = { current: null, history: [], lastEnergy: null };
+let view = "idle", viewing = -1, lastId = null, uidN = 0, wake = null;
+let back = null, sheetRun = null, sheetClosed = null;
+const taps = {};
+
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function setText(node, t) { if (node.textContent !== t) node.textContent = t; }
+function chev() { const c = el("span", "chev"); c.innerHTML = CHEVRON; return c; }
+const uid = () => "e" + Date.now().toString(36) + (uidN++).toString(36);
+function dateStr(t) { const d = new Date(t); return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); }
+// A second tap on the same key inside 0.7 s is treated as a slip.
+function tap(k) { const n = Date.now(); if (taps[k] && n - taps[k] < 700) return false; taps[k] = n; return true; }
+
+/* ---------- saved data (same keys and shapes as the first version) ---------- */
+function okCode(c) {
+  return !!c && typeof c === "object" && Array.isArray(c.events) && c.events.length > 0 && c.events.every(e =>
+    e && typeof e.id === "string" && typeof e.t === "number" && isFinite(e.t) && typeof e.type === "string" && typeof e.text === "string");
+}
+function tidy(c) {
+  let mx = 0;
+  c.events.forEach((e, i) => { if (typeof e.seq !== "number") e.seq = i + 1; if (e.seq > mx) mx = e.seq; });
+  c.seq = mx;
+  if (typeof c.id !== "string") c.id = uid();
+  return c;
+}
+function clean(d) {
+  const out = { current: null, history: [], lastEnergy: null };
+  if (!d || typeof d !== "object") return out;
+  if (okCode(d.current)) out.current = tidy(d.current);
+  if (Array.isArray(d.history)) out.history = d.history.filter(okCode).map(tidy).slice(0, MAX_HISTORY);
+  if (typeof d.lastEnergy === "number") out.lastEnergy = d.lastEnergy;
+  return out;
+}
+function load() {
+  try { const raw = localStorage.getItem(KEY); return raw ? clean(JSON.parse(raw)) : null; } catch (e) { return null; }
+}
+function save() {
+  let ok = true;
+  try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { ok = false; }
+  $("storeWarn").hidden = ok;
+}
+
+/* ---------- views ---------- */
+function setView(v) {
+  view = v;
+  document.body.dataset.view = v;
+  for (const id of ["idle", "live", "summary"]) $(id).hidden = id !== v;
+  $("btnStarted").hidden = v !== "live";
+  $("btnBack").hidden = !(v === "summary" && viewing >= 0);
+  if (v === "idle") renderIdle();
+  if (v === "live") { renderTimeline(); renderTimers(); keepAwake(); } else releaseWake();
+  if (v === "summary") renderSummary();
+  window.scrollTo(0, 0);
+}
+function refresh() {
+  if (view === "live") { renderTimeline(); renderTimers(); }
+  else if (view === "summary") renderSummary();
+}
+
+function fillList(list, events, editable, newestFirst) {
+  const L = lines(events);
+  if (newestFirst) L.reverse();
+  list.textContent = "";
+  for (const l of L) {
+    const li = el("li", "ev");
+    const row = el(editable ? "button" : "div", "evrow");
+    if (editable) { row.type = "button"; row.dataset.id = l.id; }
+    const main = el("span", "evmain");
+    main.appendChild(el("span", "evx", l.label));
+    main.appendChild(el("span", "evsub num", l.off + (l.adj ? " · time adjusted" : "")));
+    row.appendChild(main);
+    row.appendChild(el("span", "evt num", l.clock));
+    if (editable) row.appendChild(chev());
+    li.appendChild(row);
+    list.appendChild(li);
+  }
+}
+function renderTimeline() { if (store.current) fillList($("timeline"), store.current.events, true, true); }
+
+function renderIdle() {
+  const list = $("histList");
+  list.textContent = "";
+  store.history.forEach((code, i) => {
+    const s = derive(code.events, sec(Date.now()));
+    const row = el("button", "row");
+    row.type = "button";
+    row.dataset.i = String(i);
+    const main = el("span", "evmain");
+    main.appendChild(el("span", "evx num", dateStr(s.start) + ", " + clock(s.start).slice(0, 5)));
+    main.appendChild(el("span", "evsub num", fmt(s.elapsed, true) + " · " + (s.endText || "No outcome recorded")));
+    row.appendChild(main);
+    row.appendChild(chev());
+    list.appendChild(row);
+  });
+  $("past").hidden = store.history.length === 0;
+}
+
+function renderTimers() {
+  const c = store.current;
+  if (!c) return;
+  const s = derive(c.events, sec(Date.now()));
+  setText($("tElapsed"), fmt(s.elapsed, true));
+  setText($("btnStarted"), "Started " + clock(s.start));
+
+  let label = "CPR cycle", time, sub = "", flag = "", tone = "";
+  if (s.cprOn) {
+    time = fmt(s.cycle); sub = "of 2:00";
+    if (s.cycleDue) { tone = "warn"; flag = "2 min reached"; }
+  } else if (s.rosc !== null) {
+    label = "Since ROSC"; time = fmt(s.sinceRosc || 0); tone = "ok"; flag = "CPR stopped";
+  } else {
+    label = "Hands off"; time = fmt(s.handsOff || 0); tone = (s.handsOff || 0) >= HANDS_OFF_MS ? "crit" : "warn"; flag = "CPR paused";
+  }
+  $("readCpr").dataset.tone = tone;
+  setText($("cprLabel"), label); setText($("cprTime"), time); setText($("cprFoot"), sub); setText($("cprFlag"), flag);
+  setText($("keyCpr"), s.cprOn ? "Pause CPR" : s.rosc !== null ? "Restart CPR" : "Resume CPR");
+  $("keyRosc").disabled = s.rosc !== null;
+
+  tone = ""; flag = "";
+  if (s.epiState === "window") { tone = "warn"; flag = "3 min reached"; }
+  else if (s.epiState === "over") { tone = "crit"; flag = "5 min passed"; }
+  $("readEpi").dataset.tone = tone;
+  setText($("epiTime"), s.sinceEpi === null ? "--:--" : fmt(s.sinceEpi));
+  setText($("epiFoot"), s.epiN ? "Dose " + s.epiN : "None given");
+  setText($("epiFlag"), flag);
+
+  setText($("shockTime"), s.sinceShock === null ? "--:--" : fmt(s.sinceShock));
+  setText($("shockFoot"), s.shockN ? s.shockN + (s.shockN === 1 ? " shock" : " shocks") : "None given");
+}
+
+function renderSummary() {
+  const hist = viewing >= 0;
+  const code = hist ? store.history[viewing] : store.current;
+  if (!code) { viewing = -1; setView(store.current ? "live" : "idle"); return; }
+  const s = derive(code.events, sec(Date.now()));
+  setText($("sumTitle"), hist ? dateStr(s.start) + ", " + clock(s.start).slice(0, 5) : "Code Ended");
+  setText($("sumOutcome"), s.endText || "No outcome recorded");
+  const g = $("sumFacts");
+  g.textContent = "";
+  const fact = (k, v) => { const r = el("div", "row"); r.appendChild(el("span", "rtitle", k)); r.appendChild(el("span", "rdetail num", v)); g.appendChild(r); };
+  fact("Started", clock(s.start));
+  fact("Ended", s.end === null ? "--:--" : clock(s.end));
+  fact("Duration", fmt(s.elapsed, true));
+  fact("First rhythm", s.firstRhythm || "Not recorded");
+  fact("Shocks", String(s.shockN));
+  fact("Epinephrine doses", String(s.epiN));
+  if (s.roscTimes.length) fact("ROSC", s.roscTimes.map(clock).join(", "));
+  fillList($("sumTimeline"), code.events, !hist, false);
+  $("btnClose").hidden = hist;
+  $("btnReopen").hidden = hist;
+  $("btnDelete").hidden = !hist;
+  $("btnBack").hidden = !hist;
+}
+
+/* ---------- logging ---------- */
+function lineOf(code, id) { return lines(code.events).find(l => l.id === id) || null; }
+
+function say(l, undo) {
+  const isLine = typeof l !== "string";
+  setText($("loggedText"), isLine ? l.label : l);
+  setText($("loggedTime"), isLine ? l.clock : "");
+  $("btnUndo").hidden = !undo;
+  const box = $("last");
+  box.classList.remove("flash");
+  void box.offsetWidth;
+  box.classList.add("flash");
+}
+
+// Each entry is stamped here, at the tap, to the whole second.
+function add(type, text) {
+  const c = store.current;
+  if (!c) return null;
+  const ev = { id: uid(), t: sec(Date.now()), seq: ++c.seq, type: type, text: text };
+  c.events.push(ev);
+  save();
+  lastId = ev.id;
+  say(lineOf(c, ev.id), type !== "start");
+  renderTimeline();
+  renderTimers();
+  return ev;
+}
+
+function removeEvent(id) {
+  const c = store.current;
+  if (!c) return null;
+  const i = c.events.findIndex(e => e.id === id);
+  if (i < 0 || c.events[i].type === "start") return null;
+  const gone = c.events.splice(i, 1)[0];
+  save();
+  return gone;
+}
+
+/* ---------- sheets ---------- */
+// cfg: title, build(body), large, still, cancel (null hides it), action {label, run}, focus, select, onClose
+function openSheet(cfg) {
+  const sc = $("scrim");
+  if (sc.hidden) back = document.activeElement;
+  else if (sheetClosed) { const f = sheetClosed; sheetClosed = null; f(); }
+  sheetClosed = cfg.onClose || null;
+  sheetRun = cfg.action ? cfg.action.run : null;
+  setText($("sheetTitle"), cfg.title);
+  const cancel = $("sheetCancel"), action = $("sheetAction");
+  cancel.hidden = cfg.cancel === null;
+  setText(cancel, cfg.cancel || "Cancel");
+  action.hidden = !cfg.action;
+  action.disabled = false;
+  if (cfg.action) setText(action, cfg.action.label);
+  const b = $("sheetBody");
+  b.textContent = "";
+  cfg.build(b);
+  const sh = $("sheet");
+  sh.classList.toggle("large", !!cfg.large);
+  sh.classList.toggle("still", !!cfg.still);
+  sc.hidden = false;
+  document.documentElement.classList.add("locked");
+  sh.scrollTop = 0;
+  const f = cfg.focus ? b.querySelector(cfg.focus) : sh;
+  if (f) { f.focus(); if (cfg.select && f.select) f.select(); }
+}
+function closeSheet() {
+  const sc = $("scrim");
+  if (sc.hidden) return;
+  sc.hidden = true;
+  $("sheetBody").textContent = "";
+  document.documentElement.classList.remove("locked");
+  const f = sheetClosed;
+  sheetClosed = null;
+  sheetRun = null;
+  if (back && back.isConnected && back.offsetParent !== null) back.focus();
+  back = null;
+  if (f) f();
+}
+
+// A grouped list of rows. items: {text, detail, tone, run}
+function rows(b, header, items) {
+  if (header) b.appendChild(el("p", "ghead", header));
+  const g = el("div", "group");
+  for (const it of items) {
+    const r = el("button", "row" + (it.tone ? " " + it.tone : ""));
+    r.type = "button";
+    r.appendChild(el("span", "rtitle", it.text));
+    if (it.detail) r.appendChild(el("span", "rdetail", it.detail));
+    r.addEventListener("click", it.run);
+    g.appendChild(r);
+  }
+  b.appendChild(g);
+}
+const choices = (list, fn) => list.map(t => ({ text: t, run: () => fn(t) }));
+const other = (title, placeholder, fn, extra) => ({ text: "Other…", tone: "tint",
+  run: () => ask(Object.assign({ title: title, placeholder: placeholder, onSubmit: fn }, extra || {})) });
+
+// A typed entry: one field, Cancel on the left, the action on the right.
+function ask(cfg) {
+  let inp = null;
+  const sync = () => { $("sheetAction").disabled = !inp.value.trim(); };
+  const submit = () => {
+    let raw = inp.value.replace(/\s+/g, " ").trim();
+    if (cfg.numeric) raw = raw.replace(",", ".");
+    const v = cfg.check ? cfg.check(raw) : raw;
+    if (!v) { inp.classList.add("bad"); inp.focus(); return; }
+    cfg.onSubmit(v);
+  };
+  openSheet({ title: cfg.title, large: true, still: true, focus: "#inValue", action: { label: cfg.action || "Log", run: submit },
+    build(b) {
+      const form = el("form", "group field");
+      form.noValidate = true;
+      const lab = el("label", "sr", cfg.title);
+      lab.htmlFor = "inValue";
+      inp = el(cfg.area ? "textarea" : "input", "inp");
+      inp.id = "inValue";
+      if (cfg.area) inp.rows = 4;
+      else { inp.type = "text"; inp.enterKeyHint = "done"; if (cfg.numeric) inp.inputMode = "decimal"; }
+      inp.autocomplete = "off";
+      inp.maxLength = cfg.max || 120;
+      if (cfg.placeholder) inp.placeholder = cfg.placeholder;
+      form.appendChild(lab);
+      form.appendChild(inp);
+      if (cfg.unit) form.appendChild(el("span", "unit", cfg.unit));
+      form.addEventListener("submit", e => { e.preventDefault(); submit(); });
+      inp.addEventListener("input", () => { inp.classList.remove("bad"); sync(); });
+      b.appendChild(form);
+    } });
+  sync();
+}
+
+function confirmSheet(cfg) {
+  openSheet({ title: cfg.title, cancel: null, build(b) {
+    if (cfg.message) b.appendChild(el("p", "gfoot center", cfg.message));
+    rows(b, null, [{ text: cfg.action, tone: "red center", run: () => { closeSheet(); cfg.run(); } }]);
+    rows(b, null, [{ text: "Cancel", tone: "tint center strong", run: closeSheet }]);
+  } });
+}
+
+const amount = v => (/^\d{1,4}(\.\d{1,2})?$/.test(v) && Number(v) > 0 ? v : null);
+const joules = v => (/^\d{1,3}$/.test(v) && Number(v) > 0 ? Number(v) : null);
+
+const acts = {
+  rhythm() {
+    const pick = v => { add("rhythm", v); closeSheet(); };
+    openSheet({ title: "Rhythm Check", build(b) {
+      rows(b, "Shockable", choices(["VF", "Pulseless VT"], pick));
+      rows(b, "Not shockable", choices(["PEA", "Asystole"], pick));
+      rows(b, null, [other("Other Rhythm", "Rhythm", pick)]);
+    } });
+  },
+  shock() {
+    const pick = j => { store.lastEnergy = j; add("shock", j + " J"); closeSheet(); };
+    openSheet({ title: "Shock Delivered", build(b) {
+      rows(b, "Energy", [120, 150, 200, 300, 360].map(j => ({ text: j + " J", detail: j === store.lastEnergy ? "Last used" : "", run: () => pick(j) })));
+      rows(b, null, [other("Other Energy", "Energy", pick, { unit: "J", numeric: true, check: joules })]);
+    } });
+  },
+  epi() { if (tap("epi")) add("epi", "Epinephrine 1 mg"); },
+  amio() {
+    const pick = d => { add("med", "Amiodarone " + d); closeSheet(); };
+    openSheet({ title: "Amiodarone", build(b) {
+      rows(b, "Dose", choices(["300 mg", "150 mg"], pick));
+      rows(b, null, [other("Amiodarone Dose", "Dose", v => pick(v + " mg"), { unit: "mg", numeric: true, check: amount })]);
+    } });
+  },
+  cpr() {
+    if (!tap("cpr")) return;
+    const s = derive(store.current.events, sec(Date.now()));
+    if (s.cprOn) add("cpr_off", "CPR paused");
+    else add("cpr_on", s.rosc !== null ? "CPR restarted after ROSC" : "CPR resumed");
+  },
+  rosc() {
+    if (!tap("rosc")) return;
+    if (derive(store.current.events, sec(Date.now())).rosc === null) add("rosc", "ROSC");
+  },
+  meds() {
+    const log = v => { add("med", v); closeSheet(); };
+    const dose = (name, hint) => ({ text: name + "…", run: () => ask({ title: name, placeholder: hint, onSubmit: v => log(name + " " + v) }) });
+    openSheet({ title: "Other Meds", build(b) {
+      rows(b, null, choices(["Sodium bicarbonate 50 mEq", "Calcium chloride 1 g", "Magnesium sulfate 2 g", "Dextrose 50%, 25 g", "Atropine 1 mg"], log));
+      rows(b, "Add the amount", [dose("Lidocaine", "Dose"), dose("Naloxone", "Dose"), dose("Fluid bolus", "Volume")]);
+      rows(b, null, [other("Other Medication", "Name and dose", log)]);
+    } });
+  },
+  airway() {
+    const log = v => { add("airway", v); closeSheet(); };
+    openSheet({ title: "Airway", build(b) {
+      rows(b, null, choices(["Bag-mask ventilation", "Oral airway placed", "Supraglottic airway placed", "Intubated", "Tube position confirmed by capnography"], log));
+      rows(b, null, [other("Airway Note", "Note", log)]);
+    } });
+  },
+  access() {
+    const log = v => { add("access", v); closeSheet(); };
+    openSheet({ title: "IV/IO Access", build(b) {
+      rows(b, null, choices(["Peripheral IV placed", "IO access placed", "Central line placed"], log));
+      rows(b, null, [other("Access Note", "Site or note", log)]);
+    } });
+  },
+  checks() {
+    const log = v => { add("obs", v); closeSheet(); };
+    openSheet({ title: "Pulse, ETCO2", build(b) {
+      rows(b, "Pulse check", [{ text: "No pulse", run: () => log("Pulse check: no pulse") }, { text: "Pulse present", run: () => log("Pulse check: pulse present") }]);
+      rows(b, null, [{ text: "ETCO2…", run: () => ask({ title: "ETCO2", placeholder: "Value", unit: "mmHg", numeric: true, check: amount, onSubmit: v => log("ETCO2 " + v + " mmHg") }) }]);
+      rows(b, null, choices(["Blood gas or labs sent", "Bedside ultrasound done"], log));
+    } });
+  },
+  note() {
+    ask({ title: "Note", area: true, max: 240, placeholder: "No names or record numbers", onSubmit: v => { add("note", v); closeSheet(); } });
+  },
+  end() {
+    const done = v => { add("end", v); closeSheet(); setView("summary"); };
+    openSheet({ title: "End Code", build(b) {
+      rows(b, "Outcome", choices(["ROSC sustained, post-arrest care", "Resuscitation stopped, time of death called", "Transferred for further care"], done).concat([other("Other Outcome", "Outcome", done)]));
+      rows(b, null, [{ text: "Discard This Log", tone: "red", run: () => confirmSheet({ title: "Discard this log?", message: "Nothing from this code will be saved.", action: "Discard Log",
+        run() { store.current = null; lastId = null; save(); setView("idle"); } }) }]);
+    } });
+  }
+};
+
+function openEdit(id) {
+  const c = store.current;
+  if (!c) return;
+  const ev = c.events.find(e => e.id === id);
+  if (!ev) return;
+  let inp = null;
+  openSheet({ title: "Edit Entry", large: true, cancel: null, action: { label: "Done", run: closeSheet },
+    onClose() {
+      const v = inp.value.replace(/\s+/g, " ").trim();
+      if (v && v !== ev.text && c.events.includes(ev)) { ev.text = v; save(); }
+      refresh();
+    },
+    build(b) {
+      b.appendChild(el("p", "ghead", "Entry"));
+      const form = el("form", "group field");
+      form.noValidate = true;
+      const lab = el("label", "sr", "Wording");
+      lab.htmlFor = "inEdit";
+      inp = el("input", "inp");
+      inp.id = "inEdit"; inp.type = "text"; inp.enterKeyHint = "done"; inp.autocomplete = "off"; inp.maxLength = 240; inp.value = ev.text;
+      form.appendChild(lab);
+      form.appendChild(inp);
+      form.addEventListener("submit", e => { e.preventDefault(); closeSheet(); });
+      b.appendChild(form);
+
+      b.appendChild(el("p", "ghead", "Time"));
+      const g = el("div", "group");
+      const tr = el("div", "row");
+      const tl = el("span", "rtitle num"), td = el("span", "rdetail num");
+      tr.appendChild(tl);
+      tr.appendChild(td);
+      g.appendChild(tr);
+      const show = () => { const l = lineOf(c, id); setText(tl, l.clock); setText(td, l.off + (l.adj ? ", adjusted" : "")); };
+      show();
+      const steps = el("div", "steps");
+      for (const p of [["−1 min", -60000], ["−10 s", -10000], ["+10 s", 10000], ["+1 min", 60000]]) {
+        const k = el("button", "step", p[0]);
+        k.type = "button";
+        k.addEventListener("click", () => {
+          const t = nudged(c.events, id, p[1], Date.now());
+          if (t === null || t === ev.t) return;
+          ev.t = t; ev.adj = true; save(); show(); refresh();
+        });
+        steps.appendChild(k);
+      }
+      g.appendChild(steps);
+      b.appendChild(g);
+
+      if (ev.type !== "start") {
+        rows(b, null, [{ text: "Delete Entry", tone: "red", run: () => confirmSheet({ title: "Delete this entry?", action: "Delete Entry",
+          run() {
+            const gone = removeEvent(id);
+            if (lastId === id) { lastId = null; $("btnUndo").hidden = true; }
+            if (gone && gone.type === "end") { setView("live"); say("Code reopened", false); }
+            else refresh();
+          } }) }]);
+      }
+    } });
+}
+
+function copyRecord(code, btn) {
+  const txt = recordText(code.events, sec(Date.now()));
+  const ok = () => {
+    const old = btn.dataset.label || btn.textContent;
+    btn.dataset.label = old;
+    btn.textContent = "Copied";
+    setTimeout(() => { btn.textContent = old; }, 1800);
+  };
+  const fail = () => openSheet({ title: "Record", large: true, cancel: null, action: { label: "Done", run: closeSheet }, focus: "#inRecord", select: true,
+    build(b) {
+      b.appendChild(el("p", "gfoot", "Copying is blocked here. Select the text and copy it."));
+      const g = el("div", "group field");
+      const ta = el("textarea", "inp mono");
+      ta.id = "inRecord"; ta.readOnly = true; ta.rows = 16; ta.value = txt;
+      ta.setAttribute("aria-label", "Record text");
+      g.appendChild(ta);
+      b.appendChild(g);
+    } });
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, fail);
+    else fail();
+  } catch (e) { fail(); }
+}
+
+/* ---------- keeping the screen on while a code runs ---------- */
+function keepAwake() {
+  if (wake || !navigator.wakeLock || !navigator.wakeLock.request) return;
+  try {
+    navigator.wakeLock.request("screen").then(w => {
+      if (view !== "live") { try { w.release(); } catch (e) {} return; }
+      wake = w;
+      w.addEventListener("release", () => { if (wake === w) wake = null; });
+    }, () => {});
+  } catch (e) {}
+}
+function releaseWake() {
+  const w = wake;
+  wake = null;
+  if (w) { try { w.release(); } catch (e) {} }
+}
+
+/* ---------- wiring ---------- */
+function tick() {
+  setText($("clock"), clock(Date.now()));
+  if (view === "live") renderTimers();
+}
+
+// iOS shows pressed states only when a touch listener exists.
+document.addEventListener("touchstart", () => {}, { passive: true });
+
+$("btnStart").addEventListener("click", () => {
+  if (store.current) return;
+  store.current = { id: uid(), seq: 0, events: [] };
+  viewing = -1;
+  add("start", "Code started, CPR in progress");
+  setView("live");
+});
+$("keys").addEventListener("click", e => {
+  const k = e.target.closest("[data-act]");
+  if (k && !k.disabled && store.current && acts[k.dataset.act]) acts[k.dataset.act]();
+});
+$("btnUndo").addEventListener("click", () => {
+  const c = store.current;
+  if (!c || !lastId) return;
+  const l = lineOf(c, lastId);
+  if (!l || !removeEvent(lastId)) return;
+  lastId = null;
+  say("Removed: " + l.label, false);
+  refresh();
+});
+$("btnStarted").addEventListener("click", () => {
+  const st = store.current && store.current.events.find(e => e.type === "start");
+  if (st) openEdit(st.id);
+});
+for (const id of ["timeline", "sumTimeline"]) {
+  $(id).addEventListener("click", e => {
+    const r = e.target.closest("[data-id]");
+    if (r) openEdit(r.dataset.id);
+  });
+}
+$("btnCopyLive").addEventListener("click", e => { if (store.current) copyRecord(store.current, e.currentTarget); });
+$("btnCopy").addEventListener("click", e => {
+  const code = viewing >= 0 ? store.history[viewing] : store.current;
+  if (code) copyRecord(code, e.currentTarget);
+});
+$("btnReopen").addEventListener("click", () => {
+  const c = store.current;
+  if (!c) return;
+  c.events = c.events.filter(e => e.type !== "end");
+  save();
+  setView("live");
+  say("Code reopened", false);
+});
+$("btnClose").addEventListener("click", () => {
+  if (viewing < 0 && store.current) {
+    store.history.unshift(store.current);
+    store.history = store.history.slice(0, MAX_HISTORY);
+    store.current = null;
+    save();
+  }
+  viewing = -1;
+  lastId = null;
+  setView("idle");
+});
+$("btnDelete").addEventListener("click", () => {
+  if (viewing < 0) return;
+  confirmSheet({ title: "Delete this code?", message: "It will be removed from this phone.", action: "Delete Code",
+    run() { store.history.splice(viewing, 1); save(); viewing = -1; setView("idle"); } });
+});
+$("btnBack").addEventListener("click", () => { viewing = -1; setView("idle"); });
+$("histList").addEventListener("click", e => {
+  const r = e.target.closest("[data-i]");
+  if (!r) return;
+  viewing = Number(r.dataset.i);
+  setView("summary");
+});
+$("sheetCancel").addEventListener("click", closeSheet);
+$("sheetAction").addEventListener("click", () => { if (sheetRun) sheetRun(); });
+$("scrim").addEventListener("click", e => { if (e.target === e.currentTarget) closeSheet(); });
+document.addEventListener("keydown", e => {
+  if ($("scrim").hidden) return;
+  if (e.key === "Escape") { closeSheet(); return; }
+  if (e.key !== "Tab") return;
+  const f = Array.from($("sheet").querySelectorAll("button,input,textarea")).filter(n => !n.hidden && !n.disabled);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1], at = document.activeElement;
+  if (e.shiftKey && (at === first || at === $("sheet"))) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (view === "live") keepAwake();
+  tick();
+});
+
+function boot(data) {
+  const saved = load();
+  if (saved) store = saved;
+  else if (data && data.store) store = clean(data.store);
+  save();
+  viewing = -1;
+  const c = store.current;
+  setView(c ? (derive(c.events, 0).end !== null ? "summary" : "live") : "idle");
+  if (view === "live") { const L = lines(c.events); say(L[L.length - 1], false); }
+  tick();
+  setInterval(tick, 250);
+}
+
+// Keeps a code in progress across a reload of the page by its host.
+try { window.claude?.hot?.snapshot?.(() => ({ store: store })); } catch (e) {}
+if (window.claude?.hot?.ready) window.claude.hot.ready(boot);
+else boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+<script>
+// Offline support for the hosted site. sw.js keeps a copy of the app on this device.
+(() => {
+  "use strict";
+  if (!("serviceWorker" in navigator)) return;
+  const ready = () => {
+    const idle = document.getElementById("idle");
+    if (!idle || document.getElementById("offlineNote")) return;
+    const p = document.createElement("p");
+    p.className = "foot";
+    p.id = "offlineNote";
+    p.textContent = "Ready to use offline.";
+    const first = idle.querySelector(".foot");
+    if (first) first.after(p); else idle.appendChild(p);
+  };
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(ready).catch(() => {});
+  // Asks the browser to keep saved codes even when the device runs low on space.
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+})();
+</script>
+</body>
+</html>
